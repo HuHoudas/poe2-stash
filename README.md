@@ -28,7 +28,8 @@ Le programme écrit `Stash-Valeur.filter` dans `Documents\My Games\Path of Exile
 
 - Montré : currency, runes et essences Greater et Perfect, tout ce qui vaut au moins 0,05 div, jewels uniques, uniques les plus rares, bases blanches exceptionnelles, items magic tier 4 et 5, rares tier 5 en petit.
 - Caché en maps : le reste de l'équipement, les autres uniques et la petite currency.
-- Pour le reste (waystones, gems, omens, or...) : règles STRICT du filtre de NeverSink.
+- Belts uniques : Heavy Belt et Utility Belt seulement. Waystones : tier 15 et plus.
+- Pour le reste (gems, omens, or...) : règles STRICT du filtre de NeverSink.
 
 Les réglages sont en haut de `app/filter.go`.
 

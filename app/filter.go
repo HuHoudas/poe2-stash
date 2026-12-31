@@ -162,10 +162,15 @@ func (f *baseFilter) build(b *Book, u *UniqBook) string {
 		}
 	}
 	rule("Jewels uniques", "Show", "Rarity Unique", `Class == "Jewels"`, uniq)
+	rule("Belts uniques : Heavy et Utility seulement", "Show", "Rarity Unique", `BaseType == "Heavy Belt" "Utility Belt"`, top)
+	rule("Autres belts uniques", "Hide", "AreaLevel >= 65", "Rarity Unique", `Class == "Belts"`)
 	rule("Uniques les plus rares", "Show", "Rarity Unique", "BaseType == "+list(t1), top)
 	rule("Autres uniques", "Hide", "AreaLevel >= 65", "Rarity Unique")
 
-	// 4. Équipement
+	// 4. Waystones : tier 15 et plus
+	rule("Waystones sous le tier 15", "Hide", "AreaLevel >= 65", "WaystoneTier <= 14", `Class == "Waystones"`)
+
+	// 5. Équipement
 	rule("Base blanche exceptionnelle : qualité au-dessus de 20", "Show", "Corrupted False", "Quality >= 21", "Rarity Normal", "Class == "+gear, exc)
 	rule("Base blanche exceptionnelle : socket en plus", "Show", "Corrupted False", "Sockets >= 3", "Rarity Normal", "Class == "+twoHand, exc)
 	rule("Base blanche exceptionnelle : socket en plus", "Show", "Corrupted False", "Sockets >= 2", "Rarity Normal", "Class == "+oneHand, exc)

@@ -10,7 +10,7 @@ import (
 type drop struct {
 	base, class, rarity        string
 	ut, quality, sockets, area int
-	stack                      int
+	stack, way                 int
 }
 
 // Petit moteur de filtre : première règle qui correspond, comme en jeu.
@@ -21,7 +21,7 @@ func verdict(t *testing.T, text string, d drop) (show bool, line string) {
 	if d.stack == 0 {
 		d.stack = 1
 	}
-	num := map[string]int{"UnidentifiedItemTier": d.ut, "Quality": d.quality, "Sockets": d.sockets, "AreaLevel": d.area, "StackSize": d.stack, "ItemLevel": 80, "DropLevel": 65, "Width": 2, "Height": 2}
+	num := map[string]int{"UnidentifiedItemTier": d.ut, "WaystoneTier": d.way, "Quality": d.quality, "Sockets": d.sockets, "AreaLevel": d.area, "StackSize": d.stack, "ItemLevel": 80, "DropLevel": 65, "Width": 2, "Height": 2}
 	cmp := func(v int, op string, w int) bool {
 		switch op {
 		case ">=":
@@ -69,9 +69,9 @@ func verdict(t *testing.T, text string, d drop) (show bool, line string) {
 			ok = ok && slices.Contains(f[1:], d.rarity)
 		case "Corrupted", "Mirrored", "Identified", "AnyEnchantment", "TwiceCorrupted", "IsVaalUnique", "HasVaalUniqueMod":
 			ok = ok && f[1] == "False"
-		case "HasExplicitMod", "WaystoneTier", "GemLevel", "BaseArmour", "BaseEvasion", "BaseEnergyShield":
+		case "HasExplicitMod", "GemLevel", "BaseArmour", "BaseEvasion", "BaseEnergyShield":
 			ok = false
-		case "UnidentifiedItemTier", "Quality", "Sockets", "AreaLevel", "StackSize", "ItemLevel", "DropLevel", "Width", "Height":
+		case "WaystoneTier", "UnidentifiedItemTier", "Quality", "Sockets", "AreaLevel", "StackSize", "ItemLevel", "DropLevel", "Width", "Height":
 			op, v := "=", f[len(f)-1]
 			if len(f) == 3 {
 				op = f[1]
@@ -102,7 +102,7 @@ func TestFilter(t *testing.T) {
 		b.Prices[n] = Price{n, n, "Currency", v}
 	}
 	b.Prices["r"] = Price{"r", "Greater Rune of Alacrity", "Runes", 5.5}
-	u := &UniqBook{Bases: map[string]float64{"Cursed Blade": 90, "Crone Knife": .002, "Knight Armour": 7}}
+	u := &UniqBook{Bases: map[string]float64{"Cursed Blade": 90, "Crone Knife": .002, "Knight Armour": 7, "Ornate Belt": 40}}
 	x := f.build(b, u)
 	if strings.Contains(x, "Nom inventé") {
 		t.Error("nom inconnu du jeu écrit dans le filtre")
@@ -131,6 +131,13 @@ func TestFilter(t *testing.T) {
 		{"Jewel unique 2", drop{base: "Timeless Jewel", class: "Jewels", rarity: "Unique"}, true},
 		{"Unique T1", drop{base: "Heavy Belt", class: "Belts", rarity: "Unique"}, true},
 		{"Unique T1 prix", drop{base: "Knight Armour", class: "Body Armours", rarity: "Unique"}, true},
+		{"Utility Belt", drop{base: "Utility Belt", class: "Belts", rarity: "Unique"}, true},
+		{"Ornate Belt", drop{base: "Ornate Belt", class: "Belts", rarity: "Unique"}, false},
+		{"Mail Belt", drop{base: "Mail Belt", class: "Belts", rarity: "Unique"}, false},
+		{"Waystone 15", drop{base: "Waystone (Tier 15)", class: "Waystones", rarity: "Rare", way: 15}, true},
+		{"Waystone 16", drop{base: "Waystone (Tier 16)", class: "Waystones", rarity: "Magic", way: 16}, true},
+		{"Waystone 14", drop{base: "Waystone (Tier 14)", class: "Waystones", rarity: "Rare", way: 14}, false},
+		{"Waystone 1", drop{base: "Waystone (Tier 1)", class: "Waystones", rarity: "Normal", way: 1}, false},
 		{"Unique nul", drop{base: "Crone Knife", class: "Daggers", rarity: "Unique"}, false},
 		{"Blanc qualité 25", drop{base: "Vile Robe", class: "Body Armours", rarity: "Normal", quality: 25}, true},
 		{"Blanc 3 sockets", drop{base: "Vile Robe", class: "Body Armours", rarity: "Normal", sockets: 3}, true},
