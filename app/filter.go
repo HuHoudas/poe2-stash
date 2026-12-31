@@ -179,6 +179,7 @@ func (f *baseFilter) build(b *Book, u *UniqBook) string {
 	rule("Base blanche exceptionnelle : qualité au-dessus de 20", "Show", "Corrupted False", "Quality >= 21", "Rarity Normal", "Class == "+gear, exc)
 	rule("Base blanche exceptionnelle : socket en plus", "Show", "Corrupted False", "Sockets >= 3", "Rarity Normal", "Class == "+twoHand, exc)
 	rule("Base blanche exceptionnelle : socket en plus", "Show", "Corrupted False", "Sockets >= 2", "Rarity Normal", "Class == "+oneHand, exc)
+	rule("Heavy et Utility Belt blanches, à chancer", "Show", "Mirrored False", "Corrupted False", "Rarity Normal", `BaseType == "Heavy Belt" "Utility Belt"`, exc)
 	rule("Magic tier 5", "Show", "UnidentifiedItemTier >= 5", "Rarity Magic", "Class == "+gear, mag5)
 	rule("Magic tier 4", "Show", "UnidentifiedItemTier >= 4", "Rarity Magic", "Class == "+gear, mag4)
 	rule("Rare tier 5, discret", "Show", "UnidentifiedItemTier >= 5", "Rarity Rare", "Class == "+gear, rare)
