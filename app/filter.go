@@ -127,13 +127,18 @@ func (f *baseFilter) build(b *Book, u *UniqBook) string {
 			}
 		}
 	}
+	// 0. Jamais montrés en maps, quel que soit leur prix
+	rule("Or", "Hide", "AreaLevel >= 65", `BaseType == "Gold"`)
+	rule("Essences", "Hide", "AreaLevel >= 65", `Class == "Stackable Currency"`, `BaseType "Essence"`)
+	rule("Expedition Tablet", "Hide", "AreaLevel >= 65", `BaseType == "Expedition Tablet"`)
+
 	rule(fmt.Sprintf("Vaut au moins %g div", topDiv), "Show", "BaseType == "+list(tops), top)
 	rule(fmt.Sprintf("Vaut au moins %g div", goodDiv), "Show", "BaseType == "+list(goods), good)
 
-	// 2. Currency, runes et essences : Greater et plus
+	// 2. Currency et runes : Greater et plus
 	up, low := map[string]bool{}, map[string]bool{}
 	for n := range f.known {
-		if tiered(n) && (strings.Contains(n, "Orb") || strings.Contains(n, "Essence") || strings.HasSuffix(n, " Rune")) {
+		if tiered(n) && (strings.Contains(n, "Orb") || strings.HasSuffix(n, " Rune")) {
 			up[n] = true
 			_, plain, _ := strings.Cut(n, " ")
 			for _, q := range []string{plain, "Lesser " + plain} {

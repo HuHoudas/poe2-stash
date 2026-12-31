@@ -102,6 +102,7 @@ func TestFilter(t *testing.T) {
 		b.Prices[n] = Price{n, n, "Currency", v}
 	}
 	b.Prices["r"] = Price{"r", "Greater Rune of Alacrity", "Runes", 5.5}
+	b.Prices["e"] = Price{"e", "Essence of Horror", "Essences", 3}
 	u := &UniqBook{Bases: map[string]float64{"Cursed Blade": 90, "Crone Knife": .002, "Knight Armour": 7, "Ornate Belt": 40}}
 	x := f.build(b, u)
 	if strings.Contains(x, "Nom inventé") {
@@ -124,7 +125,14 @@ func TestFilter(t *testing.T) {
 		{"Transmutation simple", drop{base: "Orb of Transmutation", class: cur, rarity: "Normal"}, false},
 		{"Alchemy", drop{base: "Orb of Alchemy", class: cur, rarity: "Normal"}, false},
 		{"Lesser Essence", drop{base: "Lesser Essence of the Body", class: cur, rarity: "Normal"}, false},
-		{"Perfect Essence", drop{base: "Perfect Essence of the Body", class: cur, rarity: "Normal"}, true},
+		{"Perfect Essence", drop{base: "Perfect Essence of the Body", class: cur, rarity: "Normal"}, false},
+		{"Essence simple", drop{base: "Essence of the Body", class: cur, rarity: "Normal"}, false},
+		{"Essence chère", drop{base: "Essence of Horror", class: cur, rarity: "Normal"}, false},
+		{"Bloodbound Essence", drop{base: "Bloodbound Essence", class: cur, rarity: "Normal"}, false},
+		{"Expedition Tablet", drop{base: "Expedition Tablet", class: "Tablet", rarity: "Magic"}, false},
+		{"Ritual Tablet", drop{base: "Ritual Tablet", class: "Tablet", rarity: "Magic"}, true},
+		{"Expedition Logbook", drop{base: "Expedition Logbook", class: "Map Fragments", rarity: "Normal"}, true},
+		{"Greater Rune", drop{base: "Greater Iron Rune", class: "Augment", rarity: "Normal"}, true},
 		{"Rune chère", drop{base: "Greater Rune of Alacrity", class: "Augment", rarity: "Normal"}, true},
 		{"Exalted en campagne", drop{base: "Exalted Orb", class: cur, rarity: "Normal", area: 30}, true},
 		{"Jewel unique", drop{base: "Diamond", class: "Jewels", rarity: "Unique"}, true},
@@ -151,7 +159,7 @@ func TestFilter(t *testing.T) {
 		{"Rare T4", drop{base: "Vile Robe", class: "Body Armours", rarity: "Rare", ut: 4}, false},
 		{"Jewel rare", drop{base: "Ruby", class: "Jewels", rarity: "Rare"}, true},
 		{"Omen", drop{base: "Omen of Light", class: "Omen", rarity: "Normal"}, true},
-		{"Gros tas d'or", drop{base: "Gold", class: cur, rarity: "Normal", stack: 3000}, true},
+		{"Gros tas d'or", drop{base: "Gold", class: cur, rarity: "Normal", stack: 9000}, false},
 		{"Bleu campagne", drop{base: "Iron Ring", class: "Rings", rarity: "Magic", area: 20}, true},
 	} {
 		if got, l := verdict(t, x, c.d); got != c.want {
