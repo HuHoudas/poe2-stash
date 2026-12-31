@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Valeur du stash PoE 2</title>
+<style>
+:root{color-scheme:dark;--bg:#14171a;--pan:#1c2024;--line:#30363c;--tx:#e8e6e1;--mut:#a0a7ad;--gold:#e0b565;--bad:#f0937d}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:24px 20px 60px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:17px;font-weight:600;margin:0}h2{font-size:15px;margin:28px 0 8px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,input{font:inherit;color:inherit;background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:6px 11px}
+button{cursor:pointer}#auto[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}button:hover:not(:disabled){border-color:var(--mut)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+#total{font-size:52px;font-weight:650;color:var(--gold);line-height:1.1;margin-top:26px;font-variant-numeric:tabular-nums}
+#total small{font-size:22px;font-weight:500}.mut{color:var(--mut)}.err{color:var(--bad)}
+.big{font-weight:600}#st{color:var(--gold);margin-bottom:8px}#tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tab{padding:4px 11px;text-align:left;line-height:1.3}.tab small{display:block;color:var(--mut);font-variant-numeric:tabular-nums}.tab[aria-pressed=true]{border-color:var(--gold)}.tab[aria-pressed=true] small{color:var(--gold)}
+#split{display:grid;grid-template-columns:minmax(0,638px) minmax(300px,1fr);gap:16px}
+#pic{position:relative;aspect-ratio:638/636;background:var(--pan);border-radius:4px;overflow:hidden}#im{width:100%;height:100%;display:block}
+#hot{position:absolute;border:2px solid var(--gold);box-shadow:0 0 0 2px #000a;pointer-events:none;display:none}#nopic{position:absolute;inset:0;margin:0;display:grid;place-items:center;padding:30px;text-align:center}
+#side{position:relative;min-height:0;display:flex;flex-direction:column;background:var(--pan);border-radius:4px;contain:size}
+#sh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:18px}#sv{color:var(--gold);font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#sl{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}#sl li{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:5px 14px;border-bottom:1px solid var(--line)}
+#sl li.cp{grid-template-columns:1fr auto auto}#sl .x{padding:1px 8px}#zl{padding:7px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mut)}#sl li.on{background:#2a2f34}#sl li.zero{color:var(--mut)}#sl i{width:38px;height:38px;border-radius:3px;background-color:#111}#sl .p{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}#sl .p b{color:var(--gold)}#sl .zero b{color:var(--mut)}
+@media(max-width:860px){#split{grid-template-columns:minmax(0,1fr)}#side{contain:none;max-height:70vh}}
+summary{cursor:pointer}details[open] summary{margin-bottom:10px}.zero td{color:var(--mut)}.zero b{color:var(--mut)!important}
+.how{margin-top:20px;padding:14px 16px;background:var(--pan);border-radius:8px}
+.how p{margin:0 0 10px}kbd{border:1px solid var(--mut);border-radius:4px;padding:0 6px;font:inherit;font-size:13px}
+.how label{display:block;margin:4px 0;cursor:pointer}
+table{width:100%;border-collapse:collapse}th{font-weight:500;color:var(--mut);font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td input.q{width:92px;text-align:right;padding:3px 7px}td .x{padding:2px 9px}
+td.n b{color:var(--gold);font-weight:600}.sub{display:block;font-size:13px;color:var(--mut)}
+.wrap{overflow-x:auto}#log{margin:0;padding:0;list-style:none}#log li:first-child{color:var(--tx)}#log li{color:var(--mut)}
+footer{margin-top:30px;font-size:13px}
+</style></head><body><main>
+<header><h1>Valeur du stash PoE 2</h1><div class="bar">
+<button id="auto"></button><select id="lg" aria-label="Ligue"></select><button id="quit">Quitter</button></div></header>
+<div id="total" aria-live="polite">…</div><div id="alt" class="mut"></div><div id="at" class="mut"></div><div id="up" class="mut"></div><div id="err" class="err" role="alert"></div>
+<div id="st" role="status"></div>
+<div id="tabs" role="group" aria-label="Onglets du stash"></div>
+<section id="split"><div id="pic"><img id="im" alt=""><div id="hot"></div><p id="nopic" class="mut"></p></div>
+<div id="side"><div id="sh"><span id="sn"></span><b id="sv"></b></div><label id="zl"><input type="checkbox" id="zr"> Afficher aussi les objets que je n'ai pas</label><ul id="sl"></ul></div></section>
+<section class="how"><label class="big"><input type="checkbox" id="rd"> Lire l'écran quand PoE 2 est au premier plan</label>
+<p>Ouvre chaque onglet spécial de ton stash une seconde ou deux, sans infobulle devant les chiffres. Il se met à jour tout seul.</p>
+</section>
+<details class="how"><summary>Onglets normaux et objets non reconnus : <kbd>Ctrl</kbd> + <kbd>C</kbd></summary>
+<p>Passe la souris sur l'objet en jeu et fais <kbd>Ctrl</kbd> + <kbd>C</kbd>. Dans un onglet normal, il s'ajoute à l'onglet « Ctrl+C » de cette page. Dans un onglet lu à l'écran, il sert à donner un nom à la case.</p>
+<label><input type="radio" name="m" id="m0"> Remplacer la quantité (une seule pile par objet)</label>
+<label><input type="radio" name="m" id="m1"> Additionner les piles (copie chaque pile une seule fois)</label>
+<label><input type="checkbox" id="snd"> Son à chaque copie</label></details>
+<section id="logs"><h2>Dernières copies</h2><ul id="log"></ul></section>
+<section id="unk"><h2>À associer</h2><p class="mut">poe.ninja utilise les noms anglais. Choisis le bon une fois, il sera retenu.</p><table><tbody id="ub"></tbody></table></section>
+<footer class="mut"><p>Prix : poe.ninja, mis à jour environ toutes les heures. Ce sont des estimations du marché.</p>
+<label>Contact transmis à poe.ninja (facultatif) <input id="ct" maxlength="100"></label><p><span id="ver"></span> <button id="maj" class="x">Vérifier maintenant</button></p></footer>
+<datalist id="names"></datalist></main>
+<script>
+const $=i=>document.getElementById(i);let S,namesAt,raw="",busy,again,auto=true;const BUILD="__BUILD__";try{auto=localStorage.getItem("auto")!=="0"}catch{}
+const f=(v,d)=>v.toLocaleString('fr-FR',{maximumFractionDigits:d});
+const num=v=>v===0?'0':v>=100?f(v,0):v>=1?f(v,2):v>=.01?f(v,3):v.toLocaleString('fr-FR',{maximumSignificantDigits:2});
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+async function cmd(o){try{const r=await(await fetch('/cmd',{method:'POST',headers:{'X-App':'1'},body:JSON.stringify(o)})).json();
+ await load();if(r.error)$('err').textContent=r.error;return !r.error}catch{lost()}}
+function lost(){raw='';$('err').textContent="Le programme est arrêté. Relance-le : cette page repartira toute seule."}
+async function load(){if(busy){again=true;return busy}busy=load1();try{await busy}finally{busy=null}if(again){again=false;return load()}}
+async function load1(){let t;try{t=await(await fetch('/state',{cache:'no-store'})).text()}catch{return lost()}
+ $('up').textContent='Page à jour à '+new Date().toLocaleTimeString('fr-FR');if(t===raw)return;S=JSON.parse(t);
+ if(S.build!==BUILD)return location.reload();raw=t;
+ if(S.at!==namesAt){namesAt=S.at;const n=await(await fetch('/names')).json();$('names').replaceChildren(...n.map(x=>{const o=el('option');o.value=x;return o}))}draw()}
+function draw(){
+ const t=$('total');t.replaceChildren(document.createTextNode(S.at?num(S.total)+' ':'… '),el('small','','divine'));
+ $('alt').textContent=S.ex&&S.chaos?`soit ${num(S.total/S.ex)} exalted ou ${num(S.total/S.chaos)} chaos. 1 divine = ${num(1/S.ex)} exalted`:'';
+ $('at').textContent=S.loading?'Chargement des prix…':S.at?'Prix récupérés le '+new Date(S.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'Prix pas encore chargés';
+ $('err').textContent=S.errors.join(' · ');
+ $('lg').replaceChildren(...(S.leagues||[]).map(l=>new Option(l,l,false,l===S.league)));
+ $(S.add?'m1':'m0').checked=true;$('snd').checked=!S.mute;if(document.activeElement!==$('ct'))$('ct').value=S.contact;
+ $('ver').textContent='Version '+S.version+(S.upd?' · '+S.upd:'');
+ $('rd').checked=S.read;$('zr').checked=S.zeros;$('st').textContent=S.status;
+ const V=S.show;
+ $('tabs').replaceChildren(...S.tabs.map(t=>{const b=el('button','tab',t.label);b.append(el('small','',t.read?num(t.div)+' div':'pas encore lu'));b.setAttribute('aria-pressed',t.id===V.id);
+  if(t.at)b.title='Lu le '+new Date(t.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})+(t.hidden?' · '+t.hidden+' case(s) masquée(s)':'');b.onclick=()=>cmd({op:'show',key:t.id});return b}));
+ const src=V.pic?'/pic/'+V.id+'?v='+V.pic+'&l='+encodeURIComponent(S.league):'';
+ $('im').hidden=!src;if(src&&$('im').getAttribute('src')!==src)$('im').src=src;$('im').alt='Onglet '+V.label;
+ $('nopic').hidden=!!src;$('zl').hidden=V.id==='copies';$('nopic').textContent=V.id==='copies'?'Objets ajoutés avec Ctrl+C depuis tes onglets normaux.':"Ouvre l'onglet "+V.label+" de ton stash en jeu : il s'affichera ici.";
+ slots=V.slots.filter(s=>s.qty>0||S.zeros).sort((a,b)=>b.div*b.qty-a.div*a.qty||(b.qty>0)-(a.qty>0)||'ok none unknown'.indexOf(a.state)-'ok none unknown'.indexOf(b.state)||b.div-a.div||a.name.localeCompare(b.name));
+ $('sn').textContent=V.label;$('sv').textContent=num(slots.reduce((n,s)=>n+s.div*s.qty,0))+' divine';$('hot').style.display='none';
+ const top=$('sl').scrollTop;$('sl').replaceChildren(...slots.map((s,i)=>{const li=el('li',s.qty?'':'zero'),ic=el('i'),n=el('span','',s.name||'Objet inconnu'),p=el('span','p'),k=38/Math.max(s.w,s.h);
+  if(src){ic.style.background=`#111 url("${src}") ${-s.x*k+(38-s.w*k)/2}px ${-s.y*k+(38-s.h*k)/2}px / ${V.w*k}px ${V.h*k}px no-repeat`}
+  n.append(el('span','sub',s.state==='ok'?`${f(s.qty,0)} × ${num(s.div)} div`:s.state==='unknown'?`${f(s.qty,0)} · Ctrl+C dessus en jeu pour le nommer`:f(s.qty,0)));
+  if(s.state==='ok')p.append(el('b','',num(s.div*s.qty)),' div');else{p.textContent=s.state==='unknown'?'?':'pas de prix';p.className='p mut'}
+  li.append(ic,n,p);if(s.key){ic.hidden=true;li.classList.add('cp');const x=el('button','x','×');x.setAttribute('aria-label','Supprimer '+s.name);x.onclick=()=>cmd({op:'del',key:s.key});li.append(x)}li.onmouseenter=()=>hot(i);li.onmouseleave=()=>hot(-1);return li}));$('sl').scrollTop=top;
+ $('logs').hidden=!(S.log||[]).length;$('log').replaceChildren(...(S.log||[]).map(x=>el('li','',x)));
+ const u=S.at?S.rows.filter(r=>r.state==='unknown'):[];
+ $('unk').hidden=!u.length;
+ if(!$('ub').contains(document.activeElement)||document.activeElement.tagName!=='INPUT')$('ub').replaceChildren(...u.map(r=>{
+  const tr=el('tr'),c=el('td'),i=el('input'),b=el('button','','Associer'),z=el('button','','Sans prix'),d=el('button','x','Supprimer'),box=el('div','bar');
+  i.setAttribute('list','names');i.placeholder='Nom anglais';i.setAttribute('aria-label','Nom anglais de '+r.name);
+  const go=async v=>{i.blur();b.focus();await cmd({op:'alias',key:r.key,value:v})};
+  b.onclick=()=>go(i.value);i.onkeydown=e=>{if(e.key==='Enter')go(i.value)};z.onclick=()=>go('-');d.onclick=()=>cmd({op:'del',key:r.key});
+  box.append(i,b,z,d);c.append(box);tr.append(el('td','',`${r.name} (${f(r.qty,0)})`),c);return tr}))}
+let slots=[];
+function hot(i,scroll){const s=slots[i],h=$('hot').style;[...$('sl').children].forEach((l,j)=>l.classList.toggle('on',j===i));if(!s||$('im').hidden){h.display='none';return}
+ const W=S.show.w/100,H=S.show.h/100;h.display='block';h.left=s.x/W+'%';h.top=s.y/H+'%';h.width=s.w/W+'%';h.height=s.h/H+'%';if(scroll)$('sl').children[i].scrollIntoView({block:'nearest'})}
+$('pic').onmousemove=e=>{const r=$('pic').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*S.show.w,y=(e.clientY-r.top)/r.height*S.show.h;hot(slots.findIndex(s=>x>=s.x&&y>=s.y&&x<s.x+s.w&&y<s.y+s.h),true)};
+$('pic').onmouseleave=()=>hot(-1);
+$('lg').onchange=e=>cmd({op:'league',value:e.target.value});$('auto').onclick=()=>{auto=!auto;try{localStorage.setItem('auto',auto?'1':'0')}catch{}drawAuto();if(auto)load()};
+$('maj').onclick=()=>cmd({op:'update'});
+$('rd').onchange=e=>cmd({op:'read',on:e.target.checked});$('zr').onchange=e=>cmd({op:'zeros',on:e.target.checked});
+$('m0').onchange=()=>cmd({op:'mode',on:false});$('m1').onchange=()=>cmd({op:'mode',on:true});
+$('snd').onchange=e=>cmd({op:'mute',on:!e.target.checked});$('ct').onchange=e=>cmd({op:'contact',value:e.target.value});
+$('quit').onclick=async()=>{await fetch('/cmd',{method:'POST',headers:{'X-App':'1'},body:'{"op":"quit"}'}).catch(()=>{});lost()};
+function drawAuto(){$('auto').textContent='Mise à jour auto : '+(auto?'oui':'non');$('auto').setAttribute('aria-pressed',auto)}
+let es;const tick=()=>{if(auto)load()};
+function listen(){es=new EventSource('/events');es.onmessage=tick}
+listen();drawAuto();load();
+setInterval(()=>{tick();if(es.readyState===2)listen()},2000);
+document.addEventListener('visibilitychange',()=>document.hidden||tick());addEventListener('focus',tick);addEventListener('pageshow',tick);
+</script></body></html>

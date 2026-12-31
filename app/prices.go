@@ -1,0 +1,132 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"time"
+)
+
+var ninja = "https://poe.ninja"
+
+var types = []string{"Currency", "Fragments", "Abyss", "UncutGems", "LineageSupportGems", "Essences", "SoulCores",
+	"Idols", "Runes", "Ritual", "Expedition", "Delirium", "Breach", "Verisium", "Forgemarks"}
+
+var typeFR = map[string]string{"Currency": "Monnaie", "UncutGems": "Gemmes brutes", "LineageSupportGems": "Gemmes de lignée",
+	"SoulCores": "Noyaux d'âme", "Idols": "Idoles", "Ritual": "Rituel", "Expedition": "Expédition", "Breach": "Brèche",
+	"Abyss": "Abysse", "Delirium": "Délire"}
+
+type Price struct {
+	ID   string  `json:"id"`
+	Name string  `json:"name"`
+	Type string  `json:"type"`
+	Div  float64 `json:"div"`
+}
+type Book struct {
+	League  string
+	At      time.Time
+	Prices  map[string]Price // par id
+	Missing []string
+}
+type meta struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+type overview struct {
+	Core struct {
+		Items   []meta             `json:"items"`
+		Rates   map[string]float64 `json:"rates"`
+		Primary string             `json:"primary"`
+	} `json:"core"`
+	Lines []struct {
+		ID    string  `json:"id"`
+		Value float64 `json:"primaryValue"`
+	} `json:"lines"`
+	Items []meta `json:"items"`
+}
+
+var client = &http.Client{Timeout: 20 * time.Second}
+
+func getJSON(path, contact string, v any) error {
+	req, err := http.NewRequest("GET", ninja+path, nil)
+	if err != nil {
+		return err
+	}
+	ua := "poe2-stash-valeur/1.0 (personal desktop tool"
+	if contact != "" {
+		ua += "; contact: " + contact
+	}
+	req.Header.Set("User-Agent", ua+")")
+	r, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer r.Body.Close()
+	if r.StatusCode != 200 {
+		return fmt.Errorf("poe.ninja a répondu %d", r.StatusCode)
+	}
+	return json.NewDecoder(io.LimitReader(r.Body, 20<<20)).Decode(v)
+}
+
+func addOverview(b *Book, typ string, o overview) error {
+	rate := 1.0
+	if o.Core.Primary != "divine" {
+		rate = o.Core.Rates["divine"]
+		if rate <= 0 {
+			return errors.New("taux du divine absent")
+		}
+	}
+	names := map[string]string{}
+	for _, m := range append(o.Core.Items, o.Items...) {
+		names[m.ID] = m.Name
+	}
+	for _, l := range o.Lines {
+		if n := names[l.ID]; n != "" {
+			if _, dup := b.Prices[l.ID]; !dup {
+				b.Prices[l.ID] = Price{l.ID, n, typ, l.Value * rate}
+			}
+		}
+	}
+	return nil
+}
+
+func fetchBook(league, contact string) (*Book, error) {
+	b := &Book{League: league, At: time.Now(), Prices: map[string]Price{}}
+	var last error
+	for i, t := range types {
+		if i > 0 {
+			time.Sleep(200 * time.Millisecond)
+		}
+		var o overview
+		err := getJSON("/poe2/api/economy/exchange/current/overview?league="+url.QueryEscape(league)+"&type="+t, contact, &o)
+		if err == nil {
+			err = addOverview(b, t, o)
+		}
+		if err != nil {
+			if i == 0 { // sans la monnaie de base, rien n'est exploitable
+				return nil, err
+			}
+			last = err
+			b.Missing = append(b.Missing, t)
+		}
+	}
+	if len(b.Prices) == 0 {
+		return nil, errors.Join(errors.New("aucun prix pour cette ligue"), last)
+	}
+	return b, nil
+}
+
+func writeJSON(path string, v any) error {
+	d, err := json.MarshalIndent(v, "", " ")
+	if err != nil {
+		return err
+	}
+	if err = os.WriteFile(path+".tmp", d, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(path+".tmp", path)
+}

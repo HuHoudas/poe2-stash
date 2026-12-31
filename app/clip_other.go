@@ -1,0 +1,47 @@
+//go:build !windows
+
+package main
+
+import (
+	"fmt"
+	"os"
+	"time"
+)
+
+// Pour les tests hors Windows : un fichier joue le rôle du presse-papiers.
+func watchClipboard(on func(string)) {
+	f := os.Getenv("CLIP_FILE")
+	var last time.Time
+	for f != "" {
+		time.Sleep(50 * time.Millisecond)
+		if st, err := os.Stat(f); err == nil && st.ModTime() != last {
+			last = st.ModTime()
+			d, _ := os.ReadFile(f)
+			on(string(d))
+		}
+	}
+}
+
+// Faux écran : fichier brut BGRA 740 x 760 à l'échelle 1080 ; "SCREEN_FILE.xy" donne la souris.
+func gameInFront() bool {
+	_, err := os.Stat(os.Getenv("SCREEN_FILE"))
+	return err == nil
+}
+func grab() *Shot {
+	d, err := os.ReadFile(os.Getenv("SCREEN_FILE"))
+	if err != nil || len(d) != viewW*viewH*4 {
+		return nil
+	}
+	return &Shot{d, viewW, viewH, 1080}
+}
+func cursor() (x, y int, ok bool) {
+	d, err := os.ReadFile(os.Getenv("SCREEN_FILE") + ".xy")
+	if err != nil {
+		return
+	}
+	n, _ := fmt.Sscan(string(d), &x, &y)
+	return x, y, n == 2
+}
+func beep(bool)          {}
+func openBrowser(string) {}
+func fatal(m string)     { fmt.Println(m) }
