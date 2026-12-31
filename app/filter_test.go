@@ -99,10 +99,10 @@ func TestFilter(t *testing.T) {
 	}
 	b := &Book{Prices: map[string]Price{}}
 	for n, v := range map[string]float64{"Divine Orb": 1, "Chaos Orb": .055, "Exalted Orb": .0031, "Orb of Annulment": .47, "Orb of Alchemy": .0034, "Greater Exalted Orb": .01, "Mirror of Kalandra": 3500, "Nom inventé": 9, "Vaal Orb": .004} {
-		b.Prices[n] = Price{n, n, "Currency", v}
+		b.Prices[n] = Price{n, n, "Currency", v, ""}
 	}
-	b.Prices["r"] = Price{"r", "Greater Rune of Alacrity", "Runes", 5.5}
-	b.Prices["e"] = Price{"e", "Essence of Horror", "Essences", 3}
+	b.Prices["r"] = Price{"r", "Greater Rune of Alacrity", "Runes", 5.5, ""}
+	b.Prices["e"] = Price{"e", "Essence of Horror", "Essences", 3, ""}
 	u := &UniqBook{Bases: map[string]float64{"Cursed Blade": 90, "Crone Knife": .002, "Knight Armour": 7, "Ornate Belt": 40}}
 	x := f.build(b, u)
 	if strings.Contains(x, "Nom inventé") {

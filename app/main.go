@@ -86,6 +86,7 @@ type App struct {
 	log       []string
 	uniq      *UniqBook
 	icons     []*BagIcon
+	stacks    []*StackIcon
 	uniqMsg   string
 	filterMsg string
 	upd       string // état des mises à jour du programme
@@ -295,7 +296,7 @@ func (a *App) refreshOlder(maxAge time.Duration) {
 	err := lerr
 	if league != "" {
 		var old Book
-		if d, e := os.ReadFile(a.cache(league)); e == nil && json.Unmarshal(d, &old) == nil && len(old.Prices) > 0 {
+		if d, e := os.ReadFile(a.cache(league)); e == nil && json.Unmarshal(d, &old) == nil && len(old.Prices) > 0 && old.Prices["divine"].Icon != "" {
 			b = &old
 		}
 		if b == nil || time.Since(b.At) > maxAge {
@@ -736,6 +737,8 @@ func main() {
 	go a.watchScreen()
 	go a.watchUniques()
 	go a.watchBag()
+	go a.watchStackIcons()
+	go a.watchFavours()
 	go a.watchFilter()
 	if !quiet {
 		openBrowser(base)

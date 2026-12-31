@@ -24,7 +24,7 @@ func TestFlow(t *testing.T) {
 	a, _ := newApp(t.TempDir())
 	a.s.League = "L"
 	a.s.Mute = true
-	b := &Book{Prices: map[string]Price{"divine": {"divine", "Divine Orb", "Currency", 1}, "g": {"g", "Uncut Skill Gem (Level 19)", "UncutGems", 2}}}
+	b := &Book{Prices: map[string]Price{"divine": {"divine", "Divine Orb", "Currency", 1, ""}, "g": {"g", "Uncut Skill Gem (Level 19)", "UncutGems", 2, ""}}}
 	a.setBook(b)
 	cp := func(n, body string) { a.lastTxt = ""; a.onCopy("C: x\nR: y\n" + n + "\n--------\n" + body) }
 	cp("Orbe divin", "Pile: 5/10")
@@ -45,7 +45,7 @@ func TestFlow(t *testing.T) {
 	}
 	// prix de référence autre que le divine
 	var o overview
-	o.Core.Primary, o.Core.Rates, o.Items = "exalted", map[string]float64{"divine": 0.01}, []meta{{"x", "X"}}
+	o.Core.Primary, o.Core.Rates, o.Items = "exalted", map[string]float64{"divine": 0.01}, []meta{{"x", "X", ""}}
 	o.Lines = append(o.Lines, struct {
 		ID    string  `json:"id"`
 		Value float64 `json:"primaryValue"`

@@ -50,6 +50,7 @@ type digit struct {
 
 // View est la zone gauche de l'écran, ramenée à l'échelle 1080.
 type View struct {
+	W, H      int
 	Min, Gray []uint8
 	RGB       []uint8
 	sum       []uint32
@@ -183,7 +184,7 @@ func resample(bgra []byte, srcW, srcH, h, W, H int) []uint8 {
 // NewView convertit une capture BGRA de srcW x srcH, dont la hauteur de jeu est h
 // et dont le coin haut gauche correspond à viewY*h/1080.
 func NewView(bgra []byte, srcW, srcH, h int) *View {
-	v := &View{Min: make([]uint8, viewW*viewH), Gray: make([]uint8, viewW*viewH), RGB: resample(bgra, srcW, srcH, h, viewW, viewH)}
+	v := &View{W: viewW, H: viewH, Min: make([]uint8, viewW*viewH), Gray: make([]uint8, viewW*viewH), RGB: resample(bgra, srcW, srcH, h, viewW, viewH)}
 	for i := range v.Min {
 		r, g, b := v.RGB[i*3], v.RGB[i*3+1], v.RGB[i*3+2]
 		v.Min[i] = min(b, g, r)
@@ -390,13 +391,13 @@ func (r *Reader) Read(v *View) *TabResult {
 }
 
 func (r *Reader) digitAt(v *View, d, x, y int) float64 {
-	if x < 0 || y < 0 || x+digW > viewW || y+digH > viewH {
+	if x < 0 || y < 0 || x+digW > v.W || y+digH > v.H {
 		return 0
 	}
 	g := &r.digits[d]
 	var s, ss, ab, hi, lo, nh, nl float64
 	for k, i := range g.idx {
-		p := float64(v.Min[(y+i/digW)*viewW+x+i%digW])
+		p := float64(v.Min[(y+i/digW)*v.W+x+i%digW])
 		s += p
 		ss += p * p
 		ab += p * g.v[k]

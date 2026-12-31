@@ -25,6 +25,7 @@ type Price struct {
 	Name string  `json:"name"`
 	Type string  `json:"type"`
 	Div  float64 `json:"div"`
+	Icon string  `json:"icon"`
 }
 type Book struct {
 	League  string
@@ -35,6 +36,7 @@ type Book struct {
 type meta struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+	Icon string `json:"image"`
 }
 type overview struct {
 	Core struct {
@@ -80,14 +82,14 @@ func addOverview(b *Book, typ string, o overview) error {
 			return errors.New("taux du divine absent")
 		}
 	}
-	names := map[string]string{}
+	names := map[string]meta{}
 	for _, m := range append(o.Core.Items, o.Items...) {
-		names[m.ID] = m.Name
+		names[m.ID] = m
 	}
 	for _, l := range o.Lines {
-		if n := names[l.ID]; n != "" {
+		if n := names[l.ID]; n.Name != "" {
 			if _, dup := b.Prices[l.ID]; !dup {
-				b.Prices[l.ID] = Price{l.ID, n, typ, l.Value * rate}
+				b.Prices[l.ID] = Price{l.ID, n.Name, typ, l.Value * rate, n.Icon}
 			}
 		}
 	}

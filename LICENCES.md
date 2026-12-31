@@ -28,7 +28,7 @@ SOFTWARE.
 
 Prix : [poe.ninja](https://poe.ninja). Path of Exile 2 appartient à Grinding Gear Games. Outil non officiel, sans lien avec eux.
 
-Le rendu du texte (`app/internal`) vient de golang.org/x/image (licence BSD, `LICENSE-golang-image`), de Freetype-Go (licence FreeType, `LICENSE-freetype` et `ftl.txt`) et des polices Go (BSD, Bigelow & Holmes).
+Le rendu du texte et la lecture des images WebP (`app/internal`) viennent de golang.org/x/image (licence BSD, `LICENSE-golang-image`), de Freetype-Go (licence FreeType, `LICENSE-freetype` et `ftl.txt`) et des polices Go (BSD, Bigelow & Holmes).
 
 Portions of this software are copyright © 2010 The FreeType Project (www.freetype.org). All rights reserved.
 

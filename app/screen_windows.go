@@ -141,6 +141,17 @@ func grabBag() *Shot {
 	})
 }
 
+// grabRef : zone donnée à l'échelle 1080, depuis le coin haut gauche du jeu.
+func grabRef(x, y, w, h int) *Shot {
+	return grabZone(func(cw, ch int) (int, int, int, int) {
+		x0, y0 := x*ch/1080, y*ch/1080
+		if x0 < 0 || y0 < 0 || x0 >= cw || y0 >= ch {
+			return -1, 0, 0, 0
+		}
+		return x0, y0, min((x+w)*ch/1080, cw) - x0, min((y+h)*ch/1080, ch) - y0
+	})
+}
+
 func grabZone(zone func(cw, ch int) (x, y, w, h int)) *Shot {
 	h := gameWindow()
 	if h == 0 {

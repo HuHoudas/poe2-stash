@@ -293,7 +293,7 @@ func (a *App) watchBag() {
 		var tags []Tag
 		for _, f := range found {
 			if u := book.Items[f.Icon.Key]; u != nil {
-				tags = append(tags, Tag{f.X, f.Y, f.Icon.W, f.Icon.H, u})
+				tags = append(tags, uniqTag(f, u))
 			}
 		}
 		if !ok || len(tags) == 0 {
@@ -302,12 +302,12 @@ func (a *App) watchBag() {
 		}
 		id := fmt.Sprint(s.X, s.Y, s.Full, r.x, r.y, book.At.Unix())
 		for _, t := range tags {
-			id += fmt.Sprint("|", t.X, t.Y, t.U.Key)
+			id += fmt.Sprint("|", t.X, t.Y, t.Name)
 		}
 		if id == shown {
 			continue
 		}
-		m, x, y := drawOverlay(tags, r.x, r.y, float64(s.Full)/1080, ov.tags)
+		m, x, y := drawOverlay(tags, "Uniques du sac", gridY, false, r.x, r.y, float64(s.Full)/1080, ov.tags)
 		ov.show(m, s.X+x, s.Y+y)
 		shown = id
 	}

@@ -19,20 +19,22 @@ const (
 	cellPx     = 52.63
 	gridX      = 12
 	gridY      = 5
+	maxRow     = 10
 	minIcon    = .88
 	minClear   = .78
 )
 
 type BagView struct {
-	RGB []uint8
+	W, H int
+	RGB  []uint8
 }
 
 func NewBagView(bgra []byte, srcW, srcH, h int) *BagView {
-	return &BagView{resample(bgra, srcW, srcH, h, bagW, bagH)}
+	return &BagView{bagW, bagH, resample(bgra, srcW, srcH, h, bagW, bagH)}
 }
 
 func (v *BagView) gray(x, y int) float64 {
-	i := (y*bagW + x) * 3
+	i := (y*v.W + x) * 3
 	return float64((int(v.RGB[i]) + int(v.RGB[i+1]) + int(v.RGB[i+2])) / 3)
 }
 
@@ -118,7 +120,7 @@ func sampleNRGBA(m *image.NRGBA, x, y float64) (o [4]float64) {
 }
 
 func (f *iconForm) score(v *BagView, x0, y0 int, quick bool) float64 {
-	if x0 < 0 || y0 < 0 || x0+f.w > bagW || y0+f.h > bagH {
+	if x0 < 0 || y0 < 0 || x0+f.w > v.W || y0+f.h > v.H {
 		return 0
 	}
 	var s, ss [3]float64
@@ -126,7 +128,7 @@ func (f *iconForm) score(v *BagView, x0, y0 int, quick bool) float64 {
 	var tt [3]float64
 	n := len(f.v) / 3
 	do := func(i int) {
-		p := ((y0+int(f.pts[i*2+1]))*bagW + x0 + int(f.pts[i*2])) * 3
+		p := ((y0+int(f.pts[i*2+1]))*v.W + x0 + int(f.pts[i*2])) * 3
 		for c := range 3 {
 			a, t := float64(v.RGB[p+c]), float64(f.v[i*3+c])
 			s[c] += a
@@ -165,17 +167,20 @@ type Found struct {
 }
 
 type BagReader struct {
-	frame   []int32
-	x, y    int // coin de la grille dans la zone
-	ok      bool
-	tick    int
-	hash    uint64
-	seen    map[uint64][]Found
-	settle  bool
-	pending uint64
-	waits   int
-	last    []Found
-	all     []Found // candidats, pour les tests
+	cols, rows int
+	frame      []int32
+	x, y       int // coin de la grille dans la zone
+	ok         bool
+	tick       int
+	hash       uint64
+	seen       map[uint64][]Found
+	settle     bool
+	pending    uint64
+	waits      int
+	wait       bool // image pas encore stable
+	occ        [maxRow][gridX]bool
+	last       []Found
+	all        []Found // candidats, pour les tests
 }
 
 func NewBagReader() (*BagReader, error) {
@@ -195,7 +200,7 @@ func NewBagReader() (*BagReader, error) {
 	if err = binary.Read(z, binary.LittleEndian, p); err != nil {
 		return nil, err
 	}
-	r := &BagReader{seen: map[uint64][]Found{}}
+	r := &BagReader{cols: gridX, rows: gridY, seen: map[uint64][]Found{}}
 	for i := 0; i < len(p); i += 3 {
 		r.frame = append(r.frame, int32(p[i])-100, int32(p[i+1])-100, int32(p[i+2]))
 	}
@@ -258,15 +263,15 @@ func (r *BagReader) cell(gx, gy float64) (int, int) {
 }
 
 // Une case libre est grise ; un objet lui donne un fond bleu ou rouge.
-func (r *BagReader) occupied(v *BagView) (o [gridY][gridX]bool, hash uint64) {
+func (r *BagReader) occupied(v *BagView) (o [maxRow][gridX]bool, hash uint64) {
 	hash = 14695981039346656037
-	for gy := range gridY {
-		for gx := range gridX {
+	for gy := range r.rows {
+		for gx := range r.cols {
 			x0, y0 := r.cell(float64(gx), float64(gy))
 			n, k := 0, 0
 			for y := y0 + 4; y < y0+48; y += 2 {
 				for x := x0 + 4; x < x0+48; x += 2 {
-					p := (y*bagW + x) * 3
+					p := (y*v.W + x) * 3
 					if p < 0 || p+2 >= len(v.RGB) {
 						continue
 					}
@@ -289,20 +294,28 @@ func (r *BagReader) Read(v *BagView, icons []*BagIcon) (found []Found, ok bool) 
 	if !r.locate(v) {
 		return nil, false
 	}
+	return r.items(v, icons), true
+}
+
+// items cherche les uniques dans une grille déjà trouvée.
+func (r *BagReader) items(v *BagView, icons []*BagIcon) (found []Found) {
+	r.wait = false
 	occ, h := r.occupied(v)
+	r.occ = occ
 	h ^= uint64(len(icons))
 	if h == r.hash {
-		return r.last, true
+		return r.last
 	}
 	if f, ok := r.seen[h]; ok {
 		r.hash, r.last = h, f
-		return f, true
+		return f
 	}
 	// On attend que l'image soit stable, sans attendre indéfiniment.
 	if r.settle && h != r.pending && r.waits < 3 {
 		r.pending = h
 		r.waits++
-		return nil, true
+		r.wait = true
+		return nil
 	}
 	r.waits = 0
 	var all []Found
@@ -364,14 +377,14 @@ pick:
 		clear(r.seen)
 	}
 	r.seen[h] = found
-	return found, true
+	return found
 }
 
 // try cherche une icône partout où il y a assez de cases occupées.
-func (r *BagReader) try(v *BagView, ic *BagIcon, occ *[gridY][gridX]bool) (all []Found) {
-	for gy := 0; gy+ic.H <= gridY; gy++ {
+func (r *BagReader) try(v *BagView, ic *BagIcon, occ *[maxRow][gridX]bool) (all []Found) {
+	for gy := 0; gy+ic.H <= r.rows; gy++ {
 	next:
-		for gx := 0; gx+ic.W <= gridX; gx++ {
+		for gx := 0; gx+ic.W <= r.cols; gx++ {
 			for y := gy; y < gy+ic.H; y++ {
 				for x := gx; x < gx+ic.W; x++ {
 					if !occ[y][x] {

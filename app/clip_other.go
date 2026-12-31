@@ -45,6 +45,20 @@ func grabBag() *Shot {
 	return &Shot{d, bagW, bagH, 1080, 1920 - bagW, bagTop}
 }
 
+// Écran entier 1920 x 1080 dans FULL_FILE.
+func grabRef(x, y, w, h int) *Shot {
+	d, err := os.ReadFile(os.Getenv("FULL_FILE"))
+	if err != nil || len(d) != 1920*1080*4 || x < 0 || y < 0 {
+		return nil
+	}
+	w, h = min(w, 1920-x), min(h, 1080-y)
+	o := make([]byte, 0, w*h*4)
+	for j := y; j < y+h; j++ {
+		o = append(o, d[(j*1920+x)*4:(j*1920+x+w)*4]...)
+	}
+	return &Shot{o, w, h, 1080, x, y}
+}
+
 type overlay struct{ tags bool }
 
 func newOverlay() *overlay { return &overlay{tags: true} }
