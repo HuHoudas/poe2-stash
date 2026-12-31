@@ -3,6 +3,7 @@ package main
 import (
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"unsafe"
 )
@@ -48,7 +49,11 @@ func title(h uintptr) string {
 	return strings.TrimSpace(syscall.UTF16ToString(b[:]))
 }
 
+var hwndMu sync.Mutex
+
 func gameWindow() uintptr {
+	hwndMu.Lock()
+	defer hwndMu.Unlock()
 	h, _, _ := pFore.Call()
 	if h == 0 || title(h) != "Path of Exile 2" {
 		return 0
@@ -96,7 +101,23 @@ type bmiHeader struct {
 	Used, Important, extra uint32
 }
 
+// grab : zone de lecture du stash, à gauche de l'écran.
 func grab() *Shot {
+	return grabZone(func(cw, ch int) (int, int, int, int) {
+		y := viewY * ch / 1080
+		return viewX, y, min(viewW*ch/1080+2, cw), min(viewH*ch/1080+2, ch-y)
+	})
+}
+
+// grabBag : zone du sac, collée au bord droit.
+func grabBag() *Shot {
+	return grabZone(func(cw, ch int) (int, int, int, int) {
+		w, y := bagW*ch/1080, bagTop*ch/1080
+		return cw - w, y, w, min(bagH*ch/1080, ch-y)
+	})
+}
+
+func grabZone(zone func(cw, ch int) (x, y, w, h int)) *Shot {
 	h := gameWindow()
 	if h == 0 {
 		return nil
@@ -105,8 +126,10 @@ func grab() *Shot {
 	if !ok {
 		return nil
 	}
-	y0 := viewY * ch / 1080
-	w, ht := min(viewW*ch/1080+2, cw), min(viewH*ch/1080+2, ch-y0)
+	x0, y0, w, ht := zone(cw, ch)
+	if x0 < 0 {
+		return nil
+	}
 	dc, _, _ := pGetDC.Call(0)
 	if dc == 0 {
 		return nil
@@ -120,7 +143,7 @@ func grab() *Shot {
 	defer pDelDC.Call(mem)
 	defer pDelObj.Call(bmp)
 	old, _, _ := pSelect.Call(mem, bmp)
-	r, _, _ := pBlt.Call(mem, 0, 0, uintptr(w), uintptr(ht), dc, uintptr(x+viewX), uintptr(y+y0), 0x00CC0020)
+	r, _, _ := pBlt.Call(mem, 0, 0, uintptr(w), uintptr(ht), dc, uintptr(x+x0), uintptr(y+y0), 0x00CC0020)
 	pSelect.Call(mem, old)
 	if r == 0 {
 		return nil
@@ -131,7 +154,7 @@ func grab() *Shot {
 	if int(n) != ht {
 		return nil
 	}
-	return &Shot{buf, w, ht, ch}
+	return &Shot{buf, w, ht, ch, x + x0, y + y0}
 }
 
 // Position de la souris à l'échelle 1080.

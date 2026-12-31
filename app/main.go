@@ -49,9 +49,10 @@ type Save struct {
 	Items   map[string]map[string]Entry    `json:"items"`         // ligue -> nom normalisé -> pile (copies)
 	Old     map[string]map[string]bool     `json:"old,omitempty"` // copies d'avant la lecture d'écran
 	V       int                            `json:"v"`
-	Tabs    map[string]map[string]*TabRead `json:"tabs"`  // ligue -> onglet -> cases lues
-	Names   map[string]string              `json:"names"` // "onglet:case" -> nom corrigé
-	Icons   []Icon                         `json:"icons"` // icônes apprises (cases libres)
+	Tabs    map[string]map[string]*TabRead `json:"tabs"`   // ligue -> onglet -> cases lues
+	Names   map[string]string              `json:"names"`  // "onglet:case" -> nom corrigé
+	Icons   []Icon                         `json:"icons"`  // icônes apprises (cases libres)
+	NoUniq  bool                           `json:"noUniq"` // pas de prix par-dessus le jeu
 	NoRead  bool                           `json:"noRead"`
 	Show    string                         `json:"show"` // onglet affiché
 	Zeros   bool                           `json:"zeros"`
@@ -82,6 +83,9 @@ type App struct {
 	saveErr  string
 	loading  bool
 	log      []string
+	uniq     *UniqBook
+	icons    []*BagIcon
+	uniqMsg  string
 	upd      string // état des mises à jour du programme
 	undo     []map[string]Entry
 	lastTxt  string
@@ -442,7 +446,7 @@ func (a *App) state() map[string]any {
 		}
 		return strings.Compare(x.Key, y.Key)
 	})
-	m := map[string]any{"build": build, "version": version, "upd": a.upd, "rows": rows, "total": total, "league": a.s.League, "leagues": a.s.Leagues, "add": a.s.Add,
+	m := map[string]any{"build": build, "uniq": !a.s.NoUniq, "uniqMsg": a.uniqMsg, "version": version, "upd": a.upd, "rows": rows, "total": total, "league": a.s.League, "leagues": a.s.Leagues, "add": a.s.Add,
 		"mute": a.s.Mute, "contact": a.s.Contact, "log": a.log, "loading": a.loading, "show": a.showTab(), "tabs": tabs, "read": !a.s.NoRead, "zeros": a.s.Zeros, "status": a.status, "canUndo": len(a.undo) > 0}
 	errs := []string{}
 	for _, e := range []string{a.err, a.saveErr} {
@@ -535,6 +539,8 @@ func (a *App) do(c Cmd) string {
 	case "read":
 		a.s.NoRead = !c.On
 		a.status, a.cur = "", nil
+	case "uniq":
+		a.s.NoUniq = !c.On
 	case "zeros":
 		a.s.Zeros = c.On
 	case "mode":
@@ -724,6 +730,8 @@ func main() {
 	}()
 	go watchClipboard(a.onCopy)
 	go a.watchScreen()
+	go a.watchUniques()
+	go a.watchBag()
 	if !quiet {
 		openBrowser(base)
 	}

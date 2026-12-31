@@ -10,6 +10,7 @@ import (
 type Shot struct {
 	BGRA       []byte
 	W, H, Full int // Full : hauteur de la zone de jeu
+	X, Y       int // position à l'écran
 }
 
 func (a *App) setStatus(s string) {

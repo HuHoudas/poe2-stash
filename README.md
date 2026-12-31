@@ -1,6 +1,6 @@
 # Valeur du stash PoE 2
 
-Lit les onglets spéciaux de ton stash Path of Exile 2 à l'écran et affiche leur prix en divine, onglet par onglet, avec le total.
+Lit les onglets spéciaux de ton stash Path of Exile 2 à l'écran et affiche leur prix en divine, onglet par onglet, avec le total. Affiche aussi en jeu le prix des uniques de ton sac.
 
 ## Télécharger
 
@@ -16,11 +16,17 @@ L'exe n'est pas signé : si Windows affiche « Windows a protégé votre ordinat
 
 Onglets lus : Currency, Expedition, Essence, Breach (Catalysts), Abyss, Fragments, Delirium, Ritual, runes kalguuranes, Soul Cores, Idols. Réglé pour un écran 1080p.
 
+## Prix des uniques en jeu
+
+Ouvre ton inventaire : le prix en divine s'affiche sur chaque unique du sac, et la liste avec le total à sa gauche. L'équipement porté est ignoré. Les versions Runeforged et Runemastered affichent le prix de la version normale, et les rolls ne sont pas pris en compte.
+
+PoE 2 doit être en « fenêtré plein écran ». Au premier lancement, compte quelques minutes pour préparer les icônes. L'option se coupe dans la page.
+
 ## Ce que fait le programme
 
 - Il capture l'écran seulement quand PoE 2 est au premier plan. Il ne clique pas et n'envoie rien au jeu.
 - Les quantités et les images de ton stash restent sur ton PC, dans `%APPDATA%\PoE2StashValeur`.
-- Il contacte poe.ninja pour les prix et GitHub pour les mises à jour.
+- Il contacte poe.ninja pour les prix, GitHub pour les mises à jour, et le site du jeu (web.poecdn.com) pour prendre une fois les icônes des uniques, gardées sur ton PC.
 
 ## Mises à jour
 

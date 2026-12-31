@@ -4,6 +4,8 @@ package main
 
 import (
 	"fmt"
+	"image"
+	"image/png"
 	"os"
 	"time"
 )
@@ -32,7 +34,26 @@ func grab() *Shot {
 	if err != nil || len(d) != viewW*viewH*4 {
 		return nil
 	}
-	return &Shot{d, viewW, viewH, 1080}
+	return &Shot{BGRA: d, W: viewW, H: viewH, Full: 1080}
+}
+func grabBag() *Shot {
+	d, err := os.ReadFile(os.Getenv("BAG_FILE"))
+	if err != nil || len(d) != bagW*bagH*4 {
+		return nil
+	}
+	return &Shot{d, bagW, bagH, 1080, 1920 - bagW, bagTop}
+}
+
+type overlay struct{ tags bool }
+
+func newOverlay() *overlay { return &overlay{tags: true} }
+func (o *overlay) hide()   { os.Remove(os.Getenv("OVERLAY_FILE")) }
+func (o *overlay) show(m *image.RGBA, x, y int) {
+	if f, err := os.Create(os.Getenv("OVERLAY_FILE")); err == nil {
+		png.Encode(f, m)
+		f.Close()
+		os.WriteFile(os.Getenv("OVERLAY_FILE")+".xy", []byte(fmt.Sprint(x, " ", y)), 0o600)
+	}
 }
 func cursor() (x, y int, ok bool) {
 	d, err := os.ReadFile(os.Getenv("SCREEN_FILE") + ".xy")

@@ -150,13 +150,12 @@ func NewReader() (*Reader, error) {
 	return r, nil
 }
 
-// NewView convertit une capture BGRA de srcW x srcH, dont la hauteur de jeu est h
-// et dont le coin haut gauche correspond à viewY*h/1080.
-func NewView(bgra []byte, srcW, srcH, h int) *View {
-	v := &View{Min: make([]uint8, viewW*viewH), Gray: make([]uint8, viewW*viewH), RGB: make([]uint8, viewW*viewH*3)}
+// resample ramène une capture BGRA à l'échelle 1080, en RGB.
+func resample(bgra []byte, srcW, srcH, h, W, H int) []uint8 {
+	out := make([]uint8, W*H*3)
 	sc := float64(h) / 1080
-	for y := range viewH {
-		for x := range viewW {
+	for y := range H {
+		for x := range W {
 			var b, g, r float64
 			if h == 1080 {
 				if x < srcW && y < srcH {
@@ -174,11 +173,21 @@ func NewView(bgra []byte, srcW, srcH, h int) *View {
 					}
 				}
 			}
-			i := y*viewW + x
-			v.Min[i] = uint8(min(b, g, r) + .5)
-			v.Gray[i] = uint8((b + g + r) / 3)
-			v.RGB[i*3], v.RGB[i*3+1], v.RGB[i*3+2] = uint8(r), uint8(g), uint8(b)
+			i := (y*W + x) * 3
+			out[i], out[i+1], out[i+2] = uint8(r+.5), uint8(g+.5), uint8(b+.5)
 		}
+	}
+	return out
+}
+
+// NewView convertit une capture BGRA de srcW x srcH, dont la hauteur de jeu est h
+// et dont le coin haut gauche correspond à viewY*h/1080.
+func NewView(bgra []byte, srcW, srcH, h int) *View {
+	v := &View{Min: make([]uint8, viewW*viewH), Gray: make([]uint8, viewW*viewH), RGB: resample(bgra, srcW, srcH, h, viewW, viewH)}
+	for i := range v.Min {
+		r, g, b := v.RGB[i*3], v.RGB[i*3+1], v.RGB[i*3+2]
+		v.Min[i] = min(b, g, r)
+		v.Gray[i] = uint8((int(b) + int(g) + int(r)) / 3)
 	}
 	v.sum = make([]uint32, (viewW+1)*(viewH+1))
 	for y := range viewH {
