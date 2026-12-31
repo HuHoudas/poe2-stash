@@ -46,7 +46,10 @@ footer{margin-top:30px;font-size:13px}
 <section class="how"><label class="big"><input type="checkbox" id="rd"> Lire l'écran quand PoE 2 est au premier plan</label>
 <p>Ouvre chaque onglet spécial de ton stash une seconde ou deux, sans infobulle devant les chiffres. Il se met à jour tout seul.</p>
 <label class="big"><input type="checkbox" id="uq"> Afficher en jeu le prix des uniques de ton sac</label>
-<p>Ouvre ton inventaire : le prix s'affiche sur chaque unique, et la liste avec le total à gauche. L'équipement porté est ignoré. PoE 2 doit être en « fenêtré plein écran ».</p><p id="um" class="mut"></p>
+<p>Ouvre ton inventaire : le prix s'affiche sur chaque unique, et la liste avec le total à gauche. L'équipement porté est ignoré. PoE 2 doit être en « fenêtré plein écran ».</p><p id="um" class="mut"></p></section>
+<section class="how"><label class="big"><input type="checkbox" id="fi"> Créer mon loot filter au prix du jour</label>
+<p>Au sol, tu ne vois plus que ce qui vaut le coup : currency Greater et plus ou chère, jewels uniques et uniques les plus rares, bases blanches exceptionnelles, items bleus tier 4 et 5.</p>
+<p>En jeu : Options &gt; Game &gt; Item Filter, choisis « Stash-Valeur ». Quand il est mis à jour, clique sur le bouton recharger à côté de la liste.</p><p id="fm" class="mut"></p>
 </section>
 <details class="how"><summary>Onglets normaux et objets non reconnus : <kbd>Ctrl</kbd> + <kbd>C</kbd></summary>
 <p>Passe la souris sur l'objet en jeu et fais <kbd>Ctrl</kbd> + <kbd>C</kbd>. Dans un onglet normal, il s'ajoute à l'onglet « Ctrl+C » de cette page. Dans un onglet lu à l'écran, il sert à donner un nom à la case.</p>
@@ -79,7 +82,7 @@ function draw(){
  $('lg').replaceChildren(...(S.leagues||[]).map(l=>new Option(l,l,false,l===S.league)));
  $(S.add?'m1':'m0').checked=true;$('snd').checked=!S.mute;if(document.activeElement!==$('ct'))$('ct').value=S.contact;
  $('ver').textContent='Version '+S.version+(S.upd?' · '+S.upd:'');
- $('uq').checked=S.uniq;$('um').textContent=S.uniqMsg;
+ $('fi').checked=S.filter;$('fm').textContent=S.filterMsg;$('uq').checked=S.uniq;$('um').textContent=S.uniqMsg;
  $('rd').checked=S.read;$('zr').checked=S.zeros;$('st').textContent=S.status;
  const V=S.show;
  $('tabs').replaceChildren(...S.tabs.map(t=>{const b=el('button','tab',t.label);b.append(el('small','',t.read?num(t.div)+' div':'pas encore lu'));b.setAttribute('aria-pressed',t.id===V.id);
@@ -109,6 +112,7 @@ function hot(i,scroll){const s=slots[i],h=$('hot').style;[...$('sl').children].f
 $('pic').onmousemove=e=>{const r=$('pic').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*S.show.w,y=(e.clientY-r.top)/r.height*S.show.h;hot(slots.findIndex(s=>x>=s.x&&y>=s.y&&x<s.x+s.w&&y<s.y+s.h),true)};
 $('pic').onmouseleave=()=>hot(-1);
 $('lg').onchange=e=>cmd({op:'league',value:e.target.value});$('auto').onclick=()=>{auto=!auto;try{localStorage.setItem('auto',auto?'1':'0')}catch{}drawAuto();if(auto)load()};
+$('fi').onchange=e=>cmd({op:'filter',on:e.target.checked});
 $('uq').onchange=e=>cmd({op:'uniq',on:e.target.checked});
 $('maj').onclick=()=>cmd({op:'update'});
 $('rd').onchange=e=>cmd({op:'read',on:e.target.checked});$('zr').onchange=e=>cmd({op:'zeros',on:e.target.checked});

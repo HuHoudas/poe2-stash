@@ -40,6 +40,30 @@ func init() {
 	}
 }
 
+var (
+	pKnown = syscall.NewLazyDLL("shell32.dll").NewProc("SHGetKnownFolderPath")
+	pFree  = syscall.NewLazyDLL("ole32.dll").NewProc("CoTaskMemFree")
+)
+
+// documents : le vrai dossier Documents, même déplacé dans OneDrive.
+func documents() (string, error) {
+	id := syscall.GUID{Data1: 0xFDD39AD0, Data2: 0x238F, Data3: 0x46AF, Data4: [8]byte{0xAD, 0xB4, 0x6C, 0x85, 0x48, 0x03, 0x69, 0xC7}}
+	var p *uint16
+	r, _, _ := pKnown.Call(uintptr(unsafe.Pointer(&id)), 0, 0, uintptr(unsafe.Pointer(&p)))
+	if p == nil {
+		return "", syscall.Errno(r)
+	}
+	defer pFree.Call(uintptr(unsafe.Pointer(p)))
+	return syscall.UTF16ToString(unsafe.Slice(p, 1000)[:wlen(p)]), nil
+}
+
+func wlen(p *uint16) int {
+	n := 0
+	for ; *(*uint16)(unsafe.Add(unsafe.Pointer(p), n*2)) != 0; n++ {
+	}
+	return n
+}
+
 type rect struct{ L, T, R, B int32 }
 type point struct{ X, Y int32 }
 

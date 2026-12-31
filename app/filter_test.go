@@ -1,0 +1,159 @@
+package main
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+type drop struct {
+	base, class, rarity        string
+	ut, quality, sockets, area int
+	stack                      int
+}
+
+// Petit moteur de filtre : première règle qui correspond, comme en jeu.
+func verdict(t *testing.T, text string, d drop) (show bool, line string) {
+	if d.area == 0 {
+		d.area = 80
+	}
+	if d.stack == 0 {
+		d.stack = 1
+	}
+	num := map[string]int{"UnidentifiedItemTier": d.ut, "Quality": d.quality, "Sockets": d.sockets, "AreaLevel": d.area, "StackSize": d.stack, "ItemLevel": 80, "DropLevel": 65, "Width": 2, "Height": 2}
+	cmp := func(v int, op string, w int) bool {
+		switch op {
+		case ">=":
+			return v >= w
+		case "<=":
+			return v <= w
+		case ">":
+			return v > w
+		case "<":
+			return v < w
+		}
+		return v == w
+	}
+	head, ok, kind := "", false, ""
+	for l := range strings.Lines(text + "\nShow\n") {
+		s := strings.TrimSpace(l)
+		if i := strings.Index(s, " #"); i >= 0 && !strings.Contains(s, `"`) {
+			s = strings.TrimSpace(s[:i])
+		}
+		if s == "" || s[0] == '#' {
+			continue
+		}
+		f := strings.Fields(s)
+		if f[0] == "Show" || f[0] == "Hide" {
+			if ok {
+				return kind == "Show", head
+			}
+			head, kind, ok = strings.TrimSpace(l), f[0], true
+			continue
+		}
+		var names []string
+		for _, m := range quoted.FindAllStringSubmatch(s, -1) {
+			names = append(names, m[1])
+		}
+		exact := len(f) > 1 && f[1] == "=="
+		has := func(v string) bool {
+			return slices.ContainsFunc(names, func(n string) bool { return n == v || !exact && strings.Contains(v, n) })
+		}
+		switch f[0] {
+		case "BaseType":
+			ok = ok && has(d.base)
+		case "Class":
+			ok = ok && has(d.class)
+		case "Rarity":
+			ok = ok && slices.Contains(f[1:], d.rarity)
+		case "Corrupted", "Mirrored", "Identified", "AnyEnchantment", "TwiceCorrupted", "IsVaalUnique", "HasVaalUniqueMod":
+			ok = ok && f[1] == "False"
+		case "HasExplicitMod", "WaystoneTier", "GemLevel", "BaseArmour", "BaseEvasion", "BaseEnergyShield":
+			ok = false
+		case "UnidentifiedItemTier", "Quality", "Sockets", "AreaLevel", "StackSize", "ItemLevel", "DropLevel", "Width", "Height":
+			op, v := "=", f[len(f)-1]
+			if len(f) == 3 {
+				op = f[1]
+			}
+			w, err := strconv.Atoi(v)
+			if err != nil {
+				t.Fatal(s)
+			}
+			ok = ok && cmp(num[f[0]], op, w)
+		case "Continue":
+			ok = false
+		default:
+			if !strings.HasPrefix(f[0], "Set") && !strings.HasPrefix(f[0], "Play") && f[0] != "MinimapIcon" && f[0] != "DisableDropSound" && f[0] != "AlwaysShow" {
+				t.Fatal("mot inconnu : ", s)
+			}
+		}
+	}
+	return true, "aucune règle"
+}
+
+func TestFilter(t *testing.T) {
+	f, err := loadBaseFilter()
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := &Book{Prices: map[string]Price{}}
+	for n, v := range map[string]float64{"Divine Orb": 1, "Chaos Orb": .055, "Exalted Orb": .0031, "Orb of Annulment": .47, "Orb of Alchemy": .0034, "Greater Exalted Orb": .01, "Mirror of Kalandra": 3500, "Nom inventé": 9, "Vaal Orb": .004} {
+		b.Prices[n] = Price{n, n, "Currency", v}
+	}
+	b.Prices["r"] = Price{"r", "Greater Rune of Alacrity", "Runes", 5.5}
+	u := &UniqBook{Bases: map[string]float64{"Cursed Blade": 90, "Crone Knife": .002, "Knight Armour": 7}}
+	x := f.build(b, u)
+	if strings.Contains(x, "Nom inventé") {
+		t.Error("nom inconnu du jeu écrit dans le filtre")
+	}
+	cur := "Stackable Currency"
+	for _, c := range []struct {
+		n    string
+		d    drop
+		want bool
+	}{
+		{"Divine", drop{base: "Divine Orb", class: cur, rarity: "Normal"}, true},
+		{"Annul", drop{base: "Orb of Annulment", class: cur, rarity: "Normal"}, true},
+		{"Chaos", drop{base: "Chaos Orb", class: cur, rarity: "Normal"}, true},
+		{"Greater Transmutation", drop{base: "Greater Orb of Transmutation", class: cur, rarity: "Normal"}, true},
+		{"Perfect Regal", drop{base: "Perfect Regal Orb", class: cur, rarity: "Normal"}, true},
+		{"Greater Jeweller", drop{base: "Greater Jeweller's Orb", class: cur, rarity: "Normal"}, true},
+		{"Exalted simple", drop{base: "Exalted Orb", class: cur, rarity: "Normal"}, false},
+		{"Regal simple", drop{base: "Regal Orb", class: cur, rarity: "Normal"}, false},
+		{"Transmutation simple", drop{base: "Orb of Transmutation", class: cur, rarity: "Normal"}, false},
+		{"Alchemy", drop{base: "Orb of Alchemy", class: cur, rarity: "Normal"}, false},
+		{"Lesser Essence", drop{base: "Lesser Essence of the Body", class: cur, rarity: "Normal"}, false},
+		{"Perfect Essence", drop{base: "Perfect Essence of the Body", class: cur, rarity: "Normal"}, true},
+		{"Rune chère", drop{base: "Greater Rune of Alacrity", class: "Augment", rarity: "Normal"}, true},
+		{"Exalted en campagne", drop{base: "Exalted Orb", class: cur, rarity: "Normal", area: 30}, true},
+		{"Jewel unique", drop{base: "Diamond", class: "Jewels", rarity: "Unique"}, true},
+		{"Jewel unique 2", drop{base: "Timeless Jewel", class: "Jewels", rarity: "Unique"}, true},
+		{"Unique T1", drop{base: "Heavy Belt", class: "Belts", rarity: "Unique"}, true},
+		{"Unique T1 prix", drop{base: "Knight Armour", class: "Body Armours", rarity: "Unique"}, true},
+		{"Unique nul", drop{base: "Crone Knife", class: "Daggers", rarity: "Unique"}, false},
+		{"Blanc qualité 25", drop{base: "Vile Robe", class: "Body Armours", rarity: "Normal", quality: 25}, true},
+		{"Blanc 3 sockets", drop{base: "Vile Robe", class: "Body Armours", rarity: "Normal", sockets: 3}, true},
+		{"Blanc 2 sockets gants", drop{base: "Sirenscale Gloves", class: "Gloves", rarity: "Normal", sockets: 2}, true},
+		{"Blanc 2 sockets armure", drop{base: "Vile Robe", class: "Body Armours", rarity: "Normal", sockets: 2}, false},
+		{"Blanc simple", drop{base: "Vile Robe", class: "Body Armours", rarity: "Normal"}, false},
+		{"Bleu T5", drop{base: "Vile Robe", class: "Body Armours", rarity: "Magic", ut: 5}, true},
+		{"Bleu T4 ring", drop{base: "Iron Ring", class: "Rings", rarity: "Magic", ut: 4}, true},
+		{"Bleu T3", drop{base: "Vile Robe", class: "Body Armours", rarity: "Magic", ut: 3}, false},
+		{"Rare T5", drop{base: "Vile Robe", class: "Body Armours", rarity: "Rare", ut: 5}, true},
+		{"Rare T4", drop{base: "Vile Robe", class: "Body Armours", rarity: "Rare", ut: 4}, false},
+		{"Jewel rare", drop{base: "Ruby", class: "Jewels", rarity: "Rare"}, true},
+		{"Omen", drop{base: "Omen of Light", class: "Omen", rarity: "Normal"}, true},
+		{"Gros tas d'or", drop{base: "Gold", class: cur, rarity: "Normal", stack: 3000}, true},
+		{"Bleu campagne", drop{base: "Iron Ring", class: "Rings", rarity: "Magic", area: 20}, true},
+	} {
+		if got, l := verdict(t, x, c.d); got != c.want {
+			t.Errorf("%s : montré=%v, règle %q", c.n, got, l)
+		}
+	}
+	// Sans prix, le filtre reste valable.
+	if got, _ := verdict(t, f.build(nil, nil), drop{base: "Divine Orb", class: cur, rarity: "Normal"}); !got {
+		t.Error("Divine caché sans prix")
+	}
+	t.Log(strings.Count(x, "\nShow"), "règles Show,", len(f.known), "noms ;", len(f.tier("$type->uniques $tier->t1")), "bases T1")
+}

@@ -22,6 +22,16 @@ Ouvre ton inventaire : le prix en divine s'affiche sur chaque unique du sac, et 
 
 PoE 2 doit être en « fenêtré plein écran ». Au premier lancement, compte quelques minutes pour préparer les icônes. L'option se coupe dans la page.
 
+## Loot filter au prix du jour
+
+Le programme écrit `Stash-Valeur.filter` dans `Documents\My Games\Path of Exile 2`, avec les prix de poe.ninja. En jeu : Options > Game > Item Filter, choisis « Stash-Valeur », puis clique sur le bouton recharger à côté de la liste à chaque mise à jour. Tes autres filtres ne sont pas modifiés.
+
+- Montré : currency, runes et essences Greater et Perfect, tout ce qui vaut au moins 0,05 div, jewels uniques, uniques les plus rares, bases blanches exceptionnelles, items magic tier 4 et 5, rares tier 5 en petit.
+- Caché en maps : le reste de l'équipement, les autres uniques et la petite currency.
+- Pour le reste (waystones, gems, omens, or...) : règles STRICT du filtre de NeverSink.
+
+Les réglages sont en haut de `app/filter.go`.
+
 ## Ce que fait le programme
 
 - Il capture l'écran seulement quand PoE 2 est au premier plan. Il ne clique pas et n'envoie rien au jeu.

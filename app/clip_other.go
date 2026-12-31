@@ -36,6 +36,7 @@ func grab() *Shot {
 	}
 	return &Shot{BGRA: d, W: viewW, H: viewH, Full: 1080}
 }
+func documents() (string, error) { return os.Getenv("DOCS_DIR"), nil }
 func grabBag() *Shot {
 	d, err := os.ReadFile(os.Getenv("BAG_FILE"))
 	if err != nil || len(d) != bagW*bagH*4 {

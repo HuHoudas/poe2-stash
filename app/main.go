@@ -40,22 +40,23 @@ type Entry struct {
 	Qty  int64  `json:"qty"`
 }
 type Save struct {
-	League  string                         `json:"league"`
-	Leagues []string                       `json:"leagues"`
-	Add     bool                           `json:"add"` // true : additionne les piles
-	Mute    bool                           `json:"mute"`
-	Contact string                         `json:"contact"`
-	Alias   map[string]string              `json:"alias"`         // nom en jeu -> id poe.ninja, "-" = sans prix
-	Items   map[string]map[string]Entry    `json:"items"`         // ligue -> nom normalisé -> pile (copies)
-	Old     map[string]map[string]bool     `json:"old,omitempty"` // copies d'avant la lecture d'écran
-	V       int                            `json:"v"`
-	Tabs    map[string]map[string]*TabRead `json:"tabs"`   // ligue -> onglet -> cases lues
-	Names   map[string]string              `json:"names"`  // "onglet:case" -> nom corrigé
-	Icons   []Icon                         `json:"icons"`  // icônes apprises (cases libres)
-	NoUniq  bool                           `json:"noUniq"` // pas de prix par-dessus le jeu
-	NoRead  bool                           `json:"noRead"`
-	Show    string                         `json:"show"` // onglet affiché
-	Zeros   bool                           `json:"zeros"`
+	League   string                         `json:"league"`
+	Leagues  []string                       `json:"leagues"`
+	Add      bool                           `json:"add"` // true : additionne les piles
+	Mute     bool                           `json:"mute"`
+	Contact  string                         `json:"contact"`
+	Alias    map[string]string              `json:"alias"`         // nom en jeu -> id poe.ninja, "-" = sans prix
+	Items    map[string]map[string]Entry    `json:"items"`         // ligue -> nom normalisé -> pile (copies)
+	Old      map[string]map[string]bool     `json:"old,omitempty"` // copies d'avant la lecture d'écran
+	V        int                            `json:"v"`
+	Tabs     map[string]map[string]*TabRead `json:"tabs"`  // ligue -> onglet -> cases lues
+	Names    map[string]string              `json:"names"` // "onglet:case" -> nom corrigé
+	Icons    []Icon                         `json:"icons"` // icônes apprises (cases libres)
+	NoFilter bool                           `json:"noFilter"`
+	NoUniq   bool                           `json:"noUniq"` // pas de prix par-dessus le jeu
+	NoRead   bool                           `json:"noRead"`
+	Show     string                         `json:"show"` // onglet affiché
+	Zeros    bool                           `json:"zeros"`
 }
 type TabRead struct {
 	At     time.Time     `json:"at"`
@@ -69,29 +70,30 @@ type Icon struct {
 	Sig  []byte `json:"sig"`
 }
 type App struct {
-	rd       *Reader
-	status   string
-	cur      *TabResult // dernier onglet vu à l'écran
-	curAt    time.Time
-	prev     *TabResult
-	mu       sync.Mutex
-	dir      string
-	s        Save
-	book     *Book
-	byName   map[string]string
-	err      string
-	saveErr  string
-	loading  bool
-	log      []string
-	uniq     *UniqBook
-	icons    []*BagIcon
-	uniqMsg  string
-	upd      string // état des mises à jour du programme
-	undo     []map[string]Entry
-	lastTxt  string
-	lastAt   time.Time
-	subs     map[chan struct{}]bool
-	lastSeen time.Time
+	rd        *Reader
+	status    string
+	cur       *TabResult // dernier onglet vu à l'écran
+	curAt     time.Time
+	prev      *TabResult
+	mu        sync.Mutex
+	dir       string
+	s         Save
+	book      *Book
+	byName    map[string]string
+	err       string
+	saveErr   string
+	loading   bool
+	log       []string
+	uniq      *UniqBook
+	icons     []*BagIcon
+	uniqMsg   string
+	filterMsg string
+	upd       string // état des mises à jour du programme
+	undo      []map[string]Entry
+	lastTxt   string
+	lastAt    time.Time
+	subs      map[chan struct{}]bool
+	lastSeen  time.Time
 }
 
 // Noms français les plus courants ; les autres s'associent une fois dans la page.
@@ -446,7 +448,7 @@ func (a *App) state() map[string]any {
 		}
 		return strings.Compare(x.Key, y.Key)
 	})
-	m := map[string]any{"build": build, "uniq": !a.s.NoUniq, "uniqMsg": a.uniqMsg, "version": version, "upd": a.upd, "rows": rows, "total": total, "league": a.s.League, "leagues": a.s.Leagues, "add": a.s.Add,
+	m := map[string]any{"build": build, "uniq": !a.s.NoUniq, "uniqMsg": a.uniqMsg, "filter": !a.s.NoFilter, "filterMsg": a.filterMsg, "version": version, "upd": a.upd, "rows": rows, "total": total, "league": a.s.League, "leagues": a.s.Leagues, "add": a.s.Add,
 		"mute": a.s.Mute, "contact": a.s.Contact, "log": a.log, "loading": a.loading, "show": a.showTab(), "tabs": tabs, "read": !a.s.NoRead, "zeros": a.s.Zeros, "status": a.status, "canUndo": len(a.undo) > 0}
 	errs := []string{}
 	for _, e := range []string{a.err, a.saveErr} {
@@ -539,6 +541,8 @@ func (a *App) do(c Cmd) string {
 	case "read":
 		a.s.NoRead = !c.On
 		a.status, a.cur = "", nil
+	case "filter":
+		a.s.NoFilter = !c.On
 	case "uniq":
 		a.s.NoUniq = !c.On
 	case "zeros":
@@ -732,6 +736,7 @@ func main() {
 	go a.watchScreen()
 	go a.watchUniques()
 	go a.watchBag()
+	go a.watchFilter()
 	if !quiet {
 		openBrowser(base)
 	}

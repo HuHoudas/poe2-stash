@@ -30,6 +30,7 @@ type UniqBook struct {
 	League string
 	At     time.Time
 	Items  map[string]*Uniq
+	Bases  map[string]float64 // base -> prix de son unique le plus cher
 }
 
 type uniqLine struct {
@@ -88,6 +89,7 @@ func addUniques(b *UniqBook, primary string, rates map[string]float64, lines []u
 			continue
 		}
 		v := l.Value * rate
+		b.Bases[l.Base] = max(b.Bases[l.Base], v)
 		u := b.Items[key]
 		if u == nil {
 			b.Items[key] = &Uniq{key, l.Name, l.Icon, w, h, v, v, l.Count}
@@ -102,7 +104,7 @@ func addUniques(b *UniqBook, primary string, rates map[string]float64, lines []u
 }
 
 func fetchUniques(league, contact string) (*UniqBook, error) {
-	b := &UniqBook{League: league, At: time.Now(), Items: map[string]*Uniq{}}
+	b := &UniqBook{League: league, At: time.Now(), Items: map[string]*Uniq{}, Bases: map[string]float64{}}
 	var last error
 	for _, t := range uniqTypes {
 		var o struct {
@@ -155,7 +157,7 @@ func (a *App) watchUniques() {
 		path := a.cache("uniques_" + league)
 		var b *UniqBook
 		var old UniqBook
-		if d, err := os.ReadFile(path); err == nil && json.Unmarshal(d, &old) == nil && len(old.Items) > 0 {
+		if d, err := os.ReadFile(path); err == nil && json.Unmarshal(d, &old) == nil && len(old.Items) > 0 && len(old.Bases) > 0 {
 			b = &old
 		}
 		if b == nil || time.Since(b.At) > time.Hour {
