@@ -532,3 +532,26 @@ func (a *App) watchStackIcons() {
 		a.mu.Unlock()
 	}
 }
+
+var iconSlots = make(chan struct{}, 3) // téléchargements en même temps, au plus
+
+// iconFile rend une icône de poe.ninja, téléchargée une seule fois puis gardée sur le PC.
+func (a *App) iconFile(u string) ([]byte, error) {
+	h := sha256.Sum256([]byte(u))
+	file := filepath.Join(a.dir, "icones", hex.EncodeToString(h[:12])+".webp")
+	if d, err := os.ReadFile(file); err == nil {
+		return d, nil
+	}
+	iconSlots <- struct{}{}
+	defer func() { <-iconSlots }()
+	d, err := download(u, 1<<20, "")
+	if err != nil {
+		return nil, err
+	}
+	if _, err = webp.DecodeConfig(bytes.NewReader(d)); err != nil {
+		return nil, err
+	}
+	os.MkdirAll(filepath.Dir(file), 0o700)
+	os.WriteFile(file, d, 0o600)
+	return d, nil
+}

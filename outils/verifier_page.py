@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 
 A = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/app'
 with tempfile.TemporaryDirectory() as d:
-    subprocess.run(['go', 'build', '-o', d + '/prog', '.'], cwd=A, check=True)
+    subprocess.run(['go', 'build', '-ldflags', '-X main.stackHost=' + os.environ.get('ICON_HOST', 'https://assets.poe.ninja/'), '-o', d + '/prog', '.'], cwd=A, check=True)
     # Prix injoignables exprès : la page doit s'afficher même sans réseau.
     e = {**os.environ, 'XDG_CONFIG_HOME': os.environ.get('PAGE_CFG', d), 'NINJA_URL': os.environ.get('NINJA_URL', 'http://127.0.0.1:9'), 'DOCS_DIR': d, 'CLIP_FILE': d + '/clip'}
     p = subprocess.Popen([d + '/prog', '--maj'], env=e, cwd=d)
@@ -27,6 +27,10 @@ with tempfile.TemporaryDirectory() as d:
             g.wait_for_timeout(1200)
             lin = g.inner_text('#lm')
             print('Lineage :', g.locator('#ll li').count(), '|', lin)
+            if g.locator('#ll img').count():
+                g.evaluate("document.querySelectorAll('#ll img').forEach(i=>i.loading='eager')")
+                g.wait_for_timeout(2500)
+                print('images :', g.evaluate("[...document.querySelectorAll('#ll img')].filter(i=>i.naturalWidth>1).length"))
             if len(sys.argv) > 2:
                 g.screenshot(path=sys.argv[2])
                 g.fill('#lq', 'uhtred')

@@ -613,6 +613,27 @@ func (a *App) handler(quit func()) http.Handler {
 		a.mu.Unlock()
 		js(w, l)
 	})
+	mux.HandleFunc("GET /gem/{id}", func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		p := Price{}
+		if a.book != nil {
+			p = a.book.Prices[r.PathValue("id")]
+		}
+		a.mu.Unlock()
+		if p.Type != "LineageSupportGems" || !strings.HasPrefix(p.Icon, stackHost) {
+			http.NotFound(w, r)
+			return
+		}
+		d, err := a.iconFile(p.Icon)
+		if err != nil { // le navigateur essaie alors directement chez poe.ninja
+			w.Header().Set("Cache-Control", "no-store")
+			http.Redirect(w, r, p.Icon, http.StatusFound)
+			return
+		}
+		w.Header().Set("Content-Type", "image/webp")
+		w.Header().Set("Cache-Control", "max-age=86400")
+		w.Write(d)
+	})
 	mux.HandleFunc("GET /events", func(w http.ResponseWriter, r *http.Request) {
 		f, ok := w.(http.Flusher)
 		if !ok {

@@ -115,7 +115,7 @@ let slots=[],gems=[];
 async function loadGems(){try{gems=await(await fetch('/lineage',{cache:'no-store'})).json()}catch{return lost()}drawGems()}
 function drawGems(){const q=$('lq').value.trim().toLowerCase(),l=gems.filter(g=>g.name.toLowerCase().includes(q));
  $('lm').textContent=!gems.length?(S&&S.loading?'Chargement des prix…':'Prix des Lineage pas disponibles pour le moment.'):!l.length?'Aucune Lineage avec ce nom.':`${l.length} gems, de la plus chère à la moins chère. Prix du `+new Date(S.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});
- $('ll').replaceChildren(...l.map(g=>{const li=el('li'),im=el('img'),p=el('span','p');im.alt='';im.loading='lazy';im.referrerPolicy='no-referrer';im.onerror=()=>im.style.visibility='hidden';if(g.icon)im.src=g.icon;else im.style.visibility='hidden';
+ $('ll').replaceChildren(...l.map(g=>{const li=el('li'),im=el('img'),p=el('span','p');im.alt='';im.loading='lazy';im.referrerPolicy='no-referrer';im.onerror=()=>im.style.visibility='hidden';if(g.icon)im.src='/gem/'+encodeURIComponent(g.id);else im.style.visibility='hidden';
   p.append(el('b','',num(g.div)),' div');if(g.div<1&&S.ex)p.append(el('span','sub',num(g.div/S.ex)+' exalted'));li.append(im,el('span','',g.name),p);return li}))}
 $('lin').onclick=()=>{$('lq').value='';$('ld').showModal();$('ll').scrollTop=0;loadGems()};$('lx').onclick=()=>$('ld').close();$('lq').oninput=()=>{drawGems();$('ll').scrollTop=0};
 $('ld').onclick=e=>{if(e.target===$('ld')){const r=$('ld').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('ld').close()}};
