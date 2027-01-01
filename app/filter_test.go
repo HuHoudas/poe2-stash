@@ -180,6 +180,16 @@ func TestFilter(t *testing.T) {
 			t.Errorf("%s : montré=%v, règle %q", c.n, got, l)
 		}
 	}
+	lin := []string{"Lineage ajoutée plus tard"}
+	for _, k := range []string{"s", "a", "b", "c"} {
+		lin = append(lin, f.tier("$type->gems->lineage $tier->"+k)...)
+	}
+	for _, n := range lin {
+		if got, l := verdict(t, x, drop{base: n, class: "Support Gems", rarity: "Normal", gem: 1}); !got {
+			t.Errorf("%s cachée par %q", n, l)
+		}
+	}
+	t.Log(len(lin)-1, "Lineage montrées")
 	// Sans prix, le filtre reste valable.
 	if got, _ := verdict(t, f.build(nil, nil), drop{base: "Divine Orb", class: cur, rarity: "Normal"}); !got {
 		t.Error("Divine caché sans prix")
