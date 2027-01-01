@@ -35,9 +35,12 @@ td input.q{width:92px;text-align:right;padding:3px 7px}td .x{padding:2px 9px}
 td.n b{color:var(--gold);font-weight:600}.sub{display:block;font-size:13px;color:var(--mut)}
 .wrap{overflow-x:auto}#log{margin:0;padding:0;list-style:none}#log li:first-child{color:var(--tx)}#log li{color:var(--mut)}
 footer{margin-top:30px;font-size:13px}
+#ld{width:min(620px,94vw);height:min(820px,90vh);padding:16px;color:inherit;background:var(--pan);border:1px solid var(--line);border-radius:8px}#ld[open]{display:flex;flex-direction:column}#ld::backdrop{background:#000a}
+#lh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}#lh h2{margin:0;font-size:18px}#ld input{background:var(--bg)}#lm{margin:8px 0;font-size:13px}
+#ll{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}#ll li{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;min-height:46px;padding:4px 8px 4px 0;border-bottom:1px solid var(--line)}#ll img{width:36px;height:36px}#ll .p{text-align:right;font-variant-numeric:tabular-nums}#ll b{color:var(--gold)}
 </style></head><body><main>
 <header><h1>Valeur du stash PoE 2</h1><div class="bar">
-<button id="auto"></button><select id="lg" aria-label="Ligue"></select><button id="quit">Quitter</button></div></header>
+<button id="auto"></button><select id="lg" aria-label="Ligue"></select><button id="lin" aria-haspopup="dialog">Prix des Lineage</button><button id="quit">Quitter</button></div></header>
 <div id="total" aria-live="polite">…</div><div id="alt" class="mut"></div><div id="at" class="mut"></div><div id="up" class="mut"></div><div id="err" class="err" role="alert"></div>
 <div id="st" role="status"></div>
 <div id="tabs" role="group" aria-label="Onglets du stash"></div>
@@ -60,7 +63,9 @@ footer{margin-top:30px;font-size:13px}
 <section id="unk"><h2>À associer</h2><p class="mut">poe.ninja utilise les noms anglais. Choisis le bon une fois, il sera retenu.</p><table><tbody id="ub"></tbody></table></section>
 <footer class="mut"><p>Prix : poe.ninja, mis à jour environ toutes les heures. Ce sont des estimations du marché.</p>
 <label>Contact transmis à poe.ninja (facultatif) <input id="ct" maxlength="100"></label><p><span id="ver"></span> <button id="maj" class="x">Vérifier maintenant</button></p></footer>
-<datalist id="names"></datalist></main>
+<datalist id="names"></datalist>
+<dialog id="ld" aria-labelledby="lt"><div id="lh"><h2 id="lt">Prix des Lineage</h2><button id="lx">Fermer</button></div>
+<input id="lq" type="search" placeholder="Chercher une gem" aria-label="Chercher une gem"><p id="lm" class="mut"></p><ul id="ll"></ul></dialog></main>
 <script>
 const $=i=>document.getElementById(i);let S,namesAt,raw="",busy,again,auto=true;const BUILD="__BUILD__";try{auto=localStorage.getItem("auto")!=="0"}catch{}
 const f=(v,d)=>v.toLocaleString('fr-FR',{maximumFractionDigits:d});
@@ -73,7 +78,7 @@ async function load(){if(busy){again=true;return busy}busy=load1();try{await bus
 async function load1(){let t;try{t=await(await fetch('/state',{cache:'no-store'})).text()}catch{return lost()}
  $('up').textContent='Page à jour à '+new Date().toLocaleTimeString('fr-FR');if(t===raw)return;S=JSON.parse(t);
  if(S.build!==BUILD)return location.reload();raw=t;
- if(S.at!==namesAt){namesAt=S.at;const n=await(await fetch('/names')).json();$('names').replaceChildren(...n.map(x=>{const o=el('option');o.value=x;return o}))}draw()}
+ if(S.at!==namesAt){namesAt=S.at;const n=await(await fetch('/names')).json();$('names').replaceChildren(...n.map(x=>{const o=el('option');o.value=x;return o}));if($('ld').open)await loadGems()}draw()}
 function draw(){
  const t=$('total');t.replaceChildren(document.createTextNode(S.at?num(S.total)+' ':'… '),el('small','','divine'));
  $('alt').textContent=S.ex&&S.chaos?`soit ${num(S.total/S.ex)} exalted ou ${num(S.total/S.chaos)} chaos. 1 divine = ${num(1/S.ex)} exalted`:'';
@@ -106,7 +111,14 @@ function draw(){
   const go=async v=>{i.blur();b.focus();await cmd({op:'alias',key:r.key,value:v})};
   b.onclick=()=>go(i.value);i.onkeydown=e=>{if(e.key==='Enter')go(i.value)};z.onclick=()=>go('-');d.onclick=()=>cmd({op:'del',key:r.key});
   box.append(i,b,z,d);c.append(box);tr.append(el('td','',`${r.name} (${f(r.qty,0)})`),c);return tr}))}
-let slots=[];
+let slots=[],gems=[];
+async function loadGems(){try{gems=await(await fetch('/lineage',{cache:'no-store'})).json()}catch{return lost()}drawGems()}
+function drawGems(){const q=$('lq').value.trim().toLowerCase(),l=gems.filter(g=>g.name.toLowerCase().includes(q));
+ $('lm').textContent=!gems.length?(S&&S.loading?'Chargement des prix…':'Prix des Lineage pas disponibles pour le moment.'):!l.length?'Aucune Lineage avec ce nom.':`${l.length} gems, de la plus chère à la moins chère. Prix du `+new Date(S.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});
+ $('ll').replaceChildren(...l.map(g=>{const li=el('li'),im=el('img'),p=el('span','p');im.alt='';im.loading='lazy';im.referrerPolicy='no-referrer';im.onerror=()=>im.style.visibility='hidden';if(g.icon)im.src=g.icon;else im.style.visibility='hidden';
+  p.append(el('b','',num(g.div)),' div');if(g.div<1&&S.ex)p.append(el('span','sub',num(g.div/S.ex)+' exalted'));li.append(im,el('span','',g.name),p);return li}))}
+$('lin').onclick=()=>{$('lq').value='';$('ld').showModal();$('ll').scrollTop=0;loadGems()};$('lx').onclick=()=>$('ld').close();$('lq').oninput=()=>{drawGems();$('ll').scrollTop=0};
+$('ld').onclick=e=>{if(e.target===$('ld')){const r=$('ld').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('ld').close()}};
 function hot(i,scroll){const s=slots[i],h=$('hot').style;[...$('sl').children].forEach((l,j)=>l.classList.toggle('on',j===i));if(!s||$('im').hidden){h.display='none';return}
  const W=S.show.w/100,H=S.show.h/100;h.display='block';h.left=s.x/W+'%';h.top=s.y/H+'%';h.width=s.w/W+'%';h.height=s.h/H+'%';if(scroll)$('sl').children[i].scrollIntoView({block:'nearest'})}
 $('pic').onmousemove=e=>{const r=$('pic').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*S.show.w,y=(e.clientY-r.top)/r.height*S.show.h;hot(slots.findIndex(s=>x>=s.x&&y>=s.y&&x<s.x+s.w&&y<s.y+s.h),true)};

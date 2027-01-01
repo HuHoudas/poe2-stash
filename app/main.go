@@ -607,6 +607,12 @@ func (a *App) handler(quit func()) http.Handler {
 		slices.Sort(n)
 		js(w, n)
 	})
+	mux.HandleFunc("GET /lineage", func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		l := lineage(a.book)
+		a.mu.Unlock()
+		js(w, l)
+	})
 	mux.HandleFunc("GET /events", func(w http.ResponseWriter, r *http.Request) {
 		f, ok := w.(http.Flusher)
 		if !ok {

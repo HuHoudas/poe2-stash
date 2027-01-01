@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -8,6 +9,8 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
+	"strings"
 	"time"
 )
 
@@ -131,4 +134,21 @@ func writeJSON(path string, v any) error {
 		return err
 	}
 	return os.Rename(path+".tmp", path)
+}
+
+// lineage donne les Lineage Support Gems, de la plus chère à la moins chère.
+func lineage(b *Book) []Price {
+	l := []Price{}
+	if b == nil {
+		return l
+	}
+	for _, p := range b.Prices {
+		if p.Type == "LineageSupportGems" {
+			l = append(l, p)
+		}
+	}
+	slices.SortFunc(l, func(a, b Price) int {
+		return cmp.Or(cmp.Compare(b.Div, a.Div), strings.Compare(a.Name, b.Name))
+	})
+	return l
 }

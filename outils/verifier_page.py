@@ -10,7 +10,7 @@ with tempfile.TemporaryDirectory() as d:
     e = {**os.environ, 'XDG_CONFIG_HOME': os.environ.get('PAGE_CFG', d), 'NINJA_URL': os.environ.get('NINJA_URL', 'http://127.0.0.1:9'), 'DOCS_DIR': d, 'CLIP_FILE': d + '/clip'}
     p = subprocess.Popen([d + '/prog', '--maj'], env=e, cwd=d)
     try:
-        time.sleep(4)
+        time.sleep(float(os.environ.get("ATTENTE", "4")))
         with sync_playwright() as w:
             b = w.chromium.launch(args=['--no-proxy-server'])
             g = b.new_page(viewport={'width': 1300, 'height': 960})
@@ -23,10 +23,21 @@ with tempfile.TemporaryDirectory() as d:
                 g.locator('.tab', has_text='Ctrl+C').click()
                 g.wait_for_timeout(800)
                 print('Ctrl+C :', g.inner_text('#nopic'))
+            g.click('#lin')
+            g.wait_for_timeout(1200)
+            lin = g.inner_text('#lm')
+            print('Lineage :', g.locator('#ll li').count(), '|', lin)
+            if len(sys.argv) > 2:
+                g.screenshot(path=sys.argv[2])
+                g.fill('#lq', 'uhtred')
+                print('recherche :', g.locator('#ll li').all_inner_texts())
+            g.click('#lx')
+            if g.locator('#ld').is_visible():
+                bad.append('fenêtre Lineage non fermée')
             if len(sys.argv) > 1:
                 g.screenshot(path=sys.argv[1])
             b.close()
-        if bad or not auto or tabs < 11 or not name:
+        if bad or not auto or tabs < 11 or not name or not lin:
             sys.exit(f'PAGE CASSÉE : {bad} {auto!r} {tabs} {name!r}')
         print('Page OK :', tabs, 'onglets')
     finally:

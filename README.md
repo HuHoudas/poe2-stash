@@ -16,6 +16,8 @@ L'exe n'est pas signé : si Windows affiche « Windows a protégé votre ordinat
 
 Onglets lus : Currency, Expedition, Essence, Breach (Catalysts), Abyss, Fragments, Delirium, Ritual, runes kalguuranes, Soul Cores, Idols. Réglé pour un écran 1080p.
 
+Le bouton « Prix des Lineage » en haut de la page liste toutes les Lineage Support Gems avec leur prix.
+
 ## Prix en jeu
 
 Ouvre ton inventaire : le prix en divine s'affiche sur chaque unique du sac, et la liste avec le total à sa gauche. L'équipement porté est ignoré. Les versions Runeforged et Runemastered affichent le prix de la version normale, et les rolls ne sont pas pris en compte.
