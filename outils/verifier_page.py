@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""Ouvre la vraie page dans un navigateur et vérifie qu'elle se remplit : python3 -I outils/verifier_page.py [capture.png]"""
+import os, subprocess, sys, tempfile, time
+from playwright.sync_api import sync_playwright
+
+A = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/app'
+with tempfile.TemporaryDirectory() as d:
+    subprocess.run(['go', 'build', '-o', d + '/prog', '.'], cwd=A, check=True)
+    # Prix injoignables exprès : la page doit s'afficher même sans réseau.
+    e = {**os.environ, 'XDG_CONFIG_HOME': os.environ.get('PAGE_CFG', d), 'NINJA_URL': os.environ.get('NINJA_URL', 'http://127.0.0.1:9'), 'DOCS_DIR': d, 'CLIP_FILE': d + '/clip'}
+    p = subprocess.Popen([d + '/prog', '--maj'], env=e, cwd=d)
+    try:
+        time.sleep(4)
+        with sync_playwright() as w:
+            b = w.chromium.launch(args=['--no-proxy-server'])
+            g = b.new_page(viewport={'width': 1300, 'height': 960})
+            bad = []
+            g.on('pageerror', lambda x: bad.append(str(x)))
+            g.goto('http://127.0.0.1:47823/')
+            g.wait_for_timeout(2500)
+            auto, tabs, name = g.inner_text('#auto'), g.locator('.tab').count(), g.inner_text('#sn')
+            if g.locator('.tab', has_text='Ctrl+C').count():
+                g.locator('.tab', has_text='Ctrl+C').click()
+                g.wait_for_timeout(800)
+                print('Ctrl+C :', g.inner_text('#nopic'))
+            if len(sys.argv) > 1:
+                g.screenshot(path=sys.argv[1])
+            b.close()
+        if bad or not auto or tabs < 11 or not name:
+            sys.exit(f'PAGE CASSÉE : {bad} {auto!r} {tabs} {name!r}')
+        print('Page OK :', tabs, 'onglets')
+    finally:
+        p.kill()

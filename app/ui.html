@@ -89,7 +89,7 @@ function draw(){
   if(t.at)b.title='Lu le '+new Date(t.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})+(t.hidden?' · '+t.hidden+' case(s) masquée(s)':'');b.onclick=()=>cmd({op:'show',key:t.id});return b}));
  const src=V.pic?'/pic/'+V.id+'?v='+V.pic+'&l='+encodeURIComponent(S.league):'';
  $('im').hidden=!src;if(src&&$('im').getAttribute('src')!==src)$('im').src=src;$('im').alt='Onglet '+V.label;
- $('nopic').hidden=!!src;$('zl').hidden=V.id==='copies';$('nopic').textContent=V.id==='copies'?'Objets ajoutés avec Ctrl+C. Ils sont retirés dès qu'un onglet du stash est relu.':"Ouvre l'onglet "+V.label+" de ton stash en jeu : il s'affichera ici.";
+ $('nopic').hidden=!!src;$('zl').hidden=V.id==='copies';$('nopic').textContent=V.id==='copies'?"Objets ajoutés avec Ctrl+C. Ils sont retirés dès qu'un onglet du stash est relu.":"Ouvre l'onglet "+V.label+" de ton stash en jeu : il s'affichera ici.";
  slots=V.slots.filter(s=>s.qty>0||S.zeros).sort((a,b)=>b.div*b.qty-a.div*a.qty||(b.qty>0)-(a.qty>0)||'ok none unknown'.indexOf(a.state)-'ok none unknown'.indexOf(b.state)||b.div-a.div||a.name.localeCompare(b.name));
  $('sn').textContent=V.label;$('sv').textContent=num(slots.reduce((n,s)=>n+s.div*s.qty,0))+' divine';$('hot').style.display='none';
  const top=$('sl').scrollTop;$('sl').replaceChildren(...slots.map((s,i)=>{const li=el('li',s.qty?'':'zero'),ic=el('i'),n=el('span','',s.name||'Objet inconnu'),p=el('span','p'),k=38/Math.max(s.w,s.h);
