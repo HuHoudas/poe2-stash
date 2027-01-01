@@ -52,7 +52,7 @@ footer{margin-top:30px;font-size:13px}
 <p>En jeu : Options &gt; Game &gt; Item Filter, choisis « Stash-Valeur ». Quand il est mis à jour, clique sur le bouton recharger à côté de la liste.</p><p id="fm" class="mut"></p>
 </section>
 <details class="how"><summary>Onglets normaux et objets non reconnus : <kbd>Ctrl</kbd> + <kbd>C</kbd></summary>
-<p>Passe la souris sur l'objet en jeu et fais <kbd>Ctrl</kbd> + <kbd>C</kbd>. Dans un onglet normal, il s'ajoute à l'onglet « Ctrl+C » de cette page. Dans un onglet lu à l'écran, il sert à donner un nom à la case.</p>
+<p>Passe la souris sur l'objet en jeu et fais <kbd>Ctrl</kbd> + <kbd>C</kbd>. Dans un onglet normal, il s'ajoute à l'onglet « Ctrl+C » de cette page, jusqu'à ce que le programme relise un onglet de ton stash : il est alors retiré pour ne pas compter deux fois. Dans un onglet lu à l'écran, il sert à donner un nom à la case.</p>
 <label><input type="radio" name="m" id="m0"> Remplacer la quantité (une seule pile par objet)</label>
 <label><input type="radio" name="m" id="m1"> Additionner les piles (copie chaque pile une seule fois)</label>
 <label><input type="checkbox" id="snd"> Son à chaque copie</label></details>
@@ -89,7 +89,7 @@ function draw(){
   if(t.at)b.title='Lu le '+new Date(t.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})+(t.hidden?' · '+t.hidden+' case(s) masquée(s)':'');b.onclick=()=>cmd({op:'show',key:t.id});return b}));
  const src=V.pic?'/pic/'+V.id+'?v='+V.pic+'&l='+encodeURIComponent(S.league):'';
  $('im').hidden=!src;if(src&&$('im').getAttribute('src')!==src)$('im').src=src;$('im').alt='Onglet '+V.label;
- $('nopic').hidden=!!src;$('zl').hidden=V.id==='copies';$('nopic').textContent=V.id==='copies'?'Objets ajoutés avec Ctrl+C depuis tes onglets normaux.':"Ouvre l'onglet "+V.label+" de ton stash en jeu : il s'affichera ici.";
+ $('nopic').hidden=!!src;$('zl').hidden=V.id==='copies';$('nopic').textContent=V.id==='copies'?'Objets ajoutés avec Ctrl+C. Ils sont retirés dès qu'un onglet du stash est relu.':"Ouvre l'onglet "+V.label+" de ton stash en jeu : il s'affichera ici.";
  slots=V.slots.filter(s=>s.qty>0||S.zeros).sort((a,b)=>b.div*b.qty-a.div*a.qty||(b.qty>0)-(a.qty>0)||'ok none unknown'.indexOf(a.state)-'ok none unknown'.indexOf(b.state)||b.div-a.div||a.name.localeCompare(b.name));
  $('sn').textContent=V.label;$('sv').textContent=num(slots.reduce((n,s)=>n+s.div*s.qty,0))+' divine';$('hot').style.display='none';
  const top=$('sl').scrollTop;$('sl').replaceChildren(...slots.map((s,i)=>{const li=el('li',s.qty?'':'zero'),ic=el('i'),n=el('span','',s.name||'Objet inconnu'),p=el('span','p'),k=38/Math.max(s.w,s.h);

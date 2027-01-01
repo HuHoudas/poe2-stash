@@ -105,18 +105,31 @@ func (a *App) onRead(r *TabResult, v *View) {
 		a.cur = nil
 		return
 	}
-	if (a.cur == nil || a.cur.Tab != r.Tab) && a.s.Show != r.Tab.ID { // la page suit l'onglet ouvert en jeu
+	opened := a.cur == nil || a.cur.Tab != r.Tab
+	if opened {
+		a.opened = true
+	}
+	if opened && a.s.Show != r.Tab.ID { // la page suit l'onglet ouvert en jeu
 		a.s.Show = r.Tab.ID
 		a.notify()
 	}
 	a.cur, a.curAt = r, time.Now()
 	if ok {
-		a.commit(r)
+		// Le stash est relu : les Ctrl+C d'avant compteraient en double.
+		if moved := a.commit(r); moved || a.opened {
+			a.opened = false
+			if len(a.items()) > 0 {
+				delete(a.s.Items, a.s.League)
+				a.undo = nil
+				a.changed()
+			}
+		}
 		a.savePicture(r, v)
 	}
 }
 
-func (a *App) commit(r *TabResult) {
+// commit enregistre l'onglet ; moved : une quantité a changé.
+func (a *App) commit(r *TabResult) (moved bool) {
 	l := a.s.League
 	if a.s.Tabs[l] == nil {
 		a.s.Tabs[l] = map[string]*TabRead{}
@@ -138,17 +151,8 @@ func (a *App) commit(r *TabResult) {
 			e.Name = a.slotName(r.Tab, i, s.Sig)
 		}
 		if t.Slots[i] != e {
+			moved = moved || t.Slots[i].Qty != e.Qty
 			t.Slots[i], diff = e, true
-		}
-		if e.Qty > 0 && e.Name != "" && len(a.s.Old[l]) > 0 {
-			// La lecture d'écran remplace les anciennes copies du même objet.
-			for k := range a.s.Old[l] {
-				if id := a.resolve(k); k == norm(e.Name) || id != "" && id == a.resolve(norm(e.Name)) {
-					delete(a.items(), k)
-					delete(a.s.Old[l], k)
-					diff = true
-				}
-			}
 		}
 	}
 	if hidden != t.Hidden {
@@ -158,6 +162,7 @@ func (a *App) commit(r *TabResult) {
 		t.At = time.Now()
 		a.changed()
 	}
+	return
 }
 
 // Ctrl+C sur une case d'un onglet déjà lu : sert à nommer la case, pas à ajouter.

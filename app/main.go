@@ -45,10 +45,8 @@ type Save struct {
 	Add      bool                           `json:"add"` // true : additionne les piles
 	Mute     bool                           `json:"mute"`
 	Contact  string                         `json:"contact"`
-	Alias    map[string]string              `json:"alias"`         // nom en jeu -> id poe.ninja, "-" = sans prix
-	Items    map[string]map[string]Entry    `json:"items"`         // ligue -> nom normalisé -> pile (copies)
-	Old      map[string]map[string]bool     `json:"old,omitempty"` // copies d'avant la lecture d'écran
-	V        int                            `json:"v"`
+	Alias    map[string]string              `json:"alias"` // nom en jeu -> id poe.ninja, "-" = sans prix
+	Items    map[string]map[string]Entry    `json:"items"` // ligue -> nom normalisé -> pile (copies)
 	Tabs     map[string]map[string]*TabRead `json:"tabs"`  // ligue -> onglet -> cases lues
 	Names    map[string]string              `json:"names"` // "onglet:case" -> nom corrigé
 	Icons    []Icon                         `json:"icons"` // icônes apprises (cases libres)
@@ -75,6 +73,7 @@ type App struct {
 	cur       *TabResult // dernier onglet vu à l'écran
 	curAt     time.Time
 	prev      *TabResult
+	opened    bool // onglet ouvert depuis le dernier Ctrl+C
 	mu        sync.Mutex
 	dir       string
 	s         Save
@@ -120,15 +119,6 @@ func newApp(dir string) (*App, error) {
 	}
 	if a.s.Tabs == nil {
 		a.s.Tabs = map[string]map[string]*TabRead{}
-	}
-	if a.s.V < 2 {
-		a.s.V, a.s.Old = 2, map[string]map[string]bool{}
-		for l, m := range a.s.Items {
-			a.s.Old[l] = map[string]bool{}
-			for k := range m {
-				a.s.Old[l][k] = true
-			}
-		}
 	}
 	var err error
 	if a.rd, err = NewReader(); err != nil {
@@ -233,7 +223,7 @@ func (a *App) onCopy(text string) {
 		e.Qty += old.Qty
 	}
 	a.items()[key] = e
-	delete(a.s.Old[a.s.League], key)
+	a.opened = false
 	msg := fmt.Sprintf("%s : %d", c.Name, e.Qty)
 	if had && e.Qty != old.Qty {
 		msg += fmt.Sprintf(" (avant : %d)", old.Qty)

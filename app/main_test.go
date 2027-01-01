@@ -55,3 +55,51 @@ func TestFlow(t *testing.T) {
 		t.Fatal("conversion", b.Prices["x"])
 	}
 }
+
+// Les Ctrl+C sont provisoires : relire le stash les retire.
+func TestCopiesGone(t *testing.T) {
+	a, _ := newApp(t.TempDir())
+	a.s.League, a.s.Mute = "L", true
+	a.setBook(&Book{Prices: map[string]Price{"divine": {"divine", "Divine Orb", "Currency", 1, ""}}})
+	tab := a.rd.tabs[0]
+	div := -1
+	for i, s := range tab.Slots {
+		if s.Name == "Divine Orb" {
+			div = i
+		}
+	}
+	read := func(tab *Tab, q int64) {
+		for range 2 {
+			r := &TabResult{Tab: tab, Slots: make([]SlotRead, len(tab.Slots))}
+			if tab == a.rd.tabs[0] {
+				r.Slots[div].State, r.Slots[div].Qty = stOK, q
+			}
+			a.onRead(r, nil)
+		}
+	}
+	cp := func() { a.lastTxt = ""; a.onCopy("C: x\nR: y\nDivine Orb\n--------\nStack Size: 3/10") }
+	want := func(step string, v float64) {
+		t.Helper()
+		if g := a.state()["total"].(float64); g != v {
+			t.Errorf("%s : %v au lieu de %v", step, g, v)
+		}
+	}
+	read(tab, 5)
+	want("lecture", 5)
+	a.onRead(nil, nil)
+	cp()
+	want("copie, stash fermé", 8)
+	a.onRead(nil, nil)
+	want("toujours fermé", 8)
+	read(tab, 8)
+	want("stash rouvert", 8)
+	cp()
+	read(tab, 8)
+	want("copie, onglet inchangé", 11)
+	read(tab, 11)
+	want("dépôt dans l'onglet ouvert", 11)
+	a.onRead(nil, nil)
+	cp()
+	read(a.rd.tabs[1], 0)
+	want("autre onglet ouvert", 11)
+}

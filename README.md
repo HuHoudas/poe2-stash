@@ -12,7 +12,7 @@ L'exe n'est pas signé : si Windows affiche « Windows a protégé votre ordinat
 
 1. Lance le programme : une page s'ouvre dans ton navigateur.
 2. En jeu (client anglais, « fenêtré plein écran »), ouvre chaque onglet spécial une seconde ou deux.
-3. La page se met à jour toute seule. Pour un onglet normal, passe la souris sur l'objet et fais Ctrl + C.
+3. La page se met à jour toute seule. Pour un onglet normal, passe la souris sur l'objet et fais Ctrl + C. Ces objets sont retirés dès qu'un onglet du stash est relu, pour ne pas compter deux fois.
 
 Onglets lus : Currency, Expedition, Essence, Breach (Catalysts), Abyss, Fragments, Delirium, Ritual, runes kalguuranes, Soul Cores, Idols. Réglé pour un écran 1080p.
 
