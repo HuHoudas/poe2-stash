@@ -8,6 +8,7 @@ import (
 )
 
 type drop struct {
+	gem                        int
 	base, class, rarity        string
 	ut, quality, sockets, area int
 	stack, way                 int
@@ -21,7 +22,7 @@ func verdict(t *testing.T, text string, d drop) (show bool, line string) {
 	if d.stack == 0 {
 		d.stack = 1
 	}
-	num := map[string]int{"UnidentifiedItemTier": d.ut, "WaystoneTier": d.way, "Quality": d.quality, "Sockets": d.sockets, "AreaLevel": d.area, "StackSize": d.stack, "ItemLevel": 80, "DropLevel": 65, "Width": 2, "Height": 2}
+	num := map[string]int{"UnidentifiedItemTier": d.ut, "WaystoneTier": d.way, "GemLevel": d.gem, "Quality": d.quality, "Sockets": d.sockets, "AreaLevel": d.area, "StackSize": d.stack, "ItemLevel": 80, "DropLevel": 65, "Width": 2, "Height": 2}
 	cmp := func(v int, op string, w int) bool {
 		switch op {
 		case ">=":
@@ -69,9 +70,9 @@ func verdict(t *testing.T, text string, d drop) (show bool, line string) {
 			ok = ok && slices.Contains(f[1:], d.rarity)
 		case "Corrupted", "Mirrored", "Identified", "AnyEnchantment", "TwiceCorrupted", "IsVaalUnique", "HasVaalUniqueMod":
 			ok = ok && f[1] == "False"
-		case "HasExplicitMod", "GemLevel", "BaseArmour", "BaseEvasion", "BaseEnergyShield":
+		case "HasExplicitMod", "BaseArmour", "BaseEvasion", "BaseEnergyShield":
 			ok = false
-		case "WaystoneTier", "UnidentifiedItemTier", "Quality", "Sockets", "AreaLevel", "StackSize", "ItemLevel", "DropLevel", "Width", "Height":
+		case "WaystoneTier", "GemLevel", "UnidentifiedItemTier", "Quality", "Sockets", "AreaLevel", "StackSize", "ItemLevel", "DropLevel", "Width", "Height":
 			op, v := "=", f[len(f)-1]
 			if len(f) == 3 {
 				op = f[1]
@@ -146,6 +147,15 @@ func TestFilter(t *testing.T) {
 		{"Utility Belt blanche", drop{base: "Utility Belt", class: "Belts", rarity: "Normal"}, true},
 		{"Fine Belt blanche", drop{base: "Fine Belt", class: "Belts", rarity: "Normal"}, false},
 		{"Heavy Belt rare T3", drop{base: "Heavy Belt", class: "Belts", rarity: "Rare", ut: 3}, false},
+		{"Uncut Skill 20", drop{base: "Uncut Skill Gem", class: "Uncut Skill Gems", rarity: "Normal", gem: 20}, true},
+		{"Uncut Spirit 20", drop{base: "Uncut Spirit Gem", class: "Uncut Spirit Gems", rarity: "Normal", gem: 20}, true},
+		{"Uncut Skill 19", drop{base: "Uncut Skill Gem", class: "Uncut Skill Gems", rarity: "Normal", gem: 19}, false},
+		{"Uncut Spirit 19", drop{base: "Uncut Spirit Gem", class: "Uncut Spirit Gems", rarity: "Normal", gem: 19}, false},
+		{"Uncut Spirit 14", drop{base: "Uncut Spirit Gem", class: "Uncut Spirit Gems", rarity: "Normal", gem: 14}, false},
+		{"Uncut Support 5", drop{base: "Uncut Support Gem", class: "Uncut Support Gems", rarity: "Normal", gem: 5}, false},
+		{"Support simple", drop{base: "Bitter Dead", class: "Support Gems", rarity: "Normal", gem: 1}, false},
+		{"Lineage", drop{base: "Dialla's Desire", class: "Support Gems", rarity: "Normal", gem: 1}, true},
+		{"Uncut Skill 5 en campagne", drop{base: "Uncut Skill Gem", class: "Uncut Skill Gems", rarity: "Normal", gem: 5, area: 20}, true},
 		{"Waystone 15", drop{base: "Waystone (Tier 15)", class: "Waystones", rarity: "Rare", way: 15}, true},
 		{"Waystone 16", drop{base: "Waystone (Tier 16)", class: "Waystones", rarity: "Magic", way: 16}, true},
 		{"Waystone 14", drop{base: "Waystone (Tier 14)", class: "Waystones", rarity: "Rare", way: 14}, false},

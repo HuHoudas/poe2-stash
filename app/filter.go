@@ -131,6 +131,13 @@ func (f *baseFilter) build(b *Book, u *UniqBook) string {
 	rule("Or", "Hide", "AreaLevel >= 65", `BaseType == "Gold"`)
 	rule("Essences", "Hide", "AreaLevel >= 65", `Class == "Stackable Currency"`, `BaseType "Essence"`)
 	rule("Expedition Tablet", "Hide", "AreaLevel >= 65", `BaseType == "Expedition Tablet"`)
+	rule("Uncut gems sous le niveau 20", "Hide", "AreaLevel >= 65", "GemLevel <= 19", `BaseType "Uncut Skill Gem" "Uncut Spirit Gem"`)
+	rule("Uncut Support Gems", "Hide", "AreaLevel >= 65", `BaseType "Uncut Support Gem"`)
+	special := map[string]bool{}
+	for _, n := range f.tier("$type->gems->special $tier->c") {
+		special[n] = true
+	}
+	rule("Support gems, sauf Lineage", "Hide", "AreaLevel >= 65", `Class == "Support Gems"`, "BaseType == "+list(special))
 
 	rule(fmt.Sprintf("Vaut au moins %g div", topDiv), "Show", "BaseType == "+list(tops), top)
 	rule(fmt.Sprintf("Vaut au moins %g div", goodDiv), "Show", "BaseType == "+list(goods), good)
