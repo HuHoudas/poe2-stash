@@ -711,12 +711,16 @@ func main() {
 	go a.refresh()
 	go func() {
 		for range time.Tick(time.Minute) {
+			playing := gameInFront()
 			a.mu.Lock()
+			if playing { // les prix en jeu servent même page fermée
+				a.lastSeen = time.Now()
+			}
 			idle := len(a.subs) == 0 && time.Since(a.lastSeen) > time.Hour
 			stale := a.book == nil || time.Since(a.book.At) > fresh
 			a.mu.Unlock()
 			if idle {
-				os.Exit(0) // page fermée depuis une heure
+				os.Exit(0) // ni page ouverte ni partie depuis une heure
 			}
 			if stale && time.Now().Minute()%5 == 0 {
 				a.refresh()
