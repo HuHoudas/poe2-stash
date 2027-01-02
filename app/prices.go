@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -152,3 +153,12 @@ func lineage(b *Book) []Price {
 	})
 	return l
 }
+
+//go:embed assets/lineage.json
+var lineageJSON []byte
+
+// lineageInfo décrit l'effet de chaque Lineage, avec le texte du jeu (outils/lineage.py).
+var lineageInfo = func() (m map[string]json.RawMessage) {
+	json.Unmarshal(lineageJSON, &m)
+	return
+}()

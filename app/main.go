@@ -611,7 +611,15 @@ func (a *App) handler(quit func()) http.Handler {
 		a.mu.Lock()
 		l := lineage(a.book)
 		a.mu.Unlock()
-		js(w, l)
+		type gem struct {
+			Price
+			Info json.RawMessage `json:"info,omitempty"`
+		}
+		out := []gem{}
+		for _, p := range l {
+			out = append(out, gem{p, lineageInfo[p.Name]})
+		}
+		js(w, out)
 	})
 	mux.HandleFunc("GET /gem/{id}", func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()

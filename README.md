@@ -16,7 +16,7 @@ L'exe n'est pas signé : si Windows affiche « Windows a protégé votre ordinat
 
 Onglets lus : Currency, Expedition, Essence, Breach (Catalysts), Abyss, Fragments, Delirium, Ritual, runes kalguuranes, Soul Cores, Idols. Réglé pour un écran 1080p.
 
-Le bouton « Prix des Lineage » en haut de la page liste toutes les Lineage Support Gems avec leur prix.
+Le bouton « Prix des Lineage » en haut de la page liste toutes les Lineage Support Gems avec leur prix. Passe la souris sur une gem pour voir son effet.
 
 ## Prix en jeu
 

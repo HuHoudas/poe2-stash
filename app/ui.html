@@ -37,7 +37,8 @@ td.n b{color:var(--gold);font-weight:600}.sub{display:block;font-size:13px;color
 footer{margin-top:30px;font-size:13px}
 #ld{width:min(620px,94vw);height:min(820px,90vh);padding:16px;color:inherit;background:var(--pan);border:1px solid var(--line);border-radius:8px}#ld[open]{display:flex;flex-direction:column}#ld::backdrop{background:#000a}
 #lh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}#lh h2{margin:0;font-size:18px}#ld input{background:var(--bg)}#lm{margin:8px 0;font-size:13px}
-#ll{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}#ll li{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;min-height:46px;padding:4px 8px 4px 0;border-bottom:1px solid var(--line)}#ll img{width:36px;height:36px}#ll .p{text-align:right;font-variant-numeric:tabular-nums}#ll b{color:var(--gold)}
+#ll{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}#ll li{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;min-height:46px;padding:4px 8px 4px 0;border-bottom:1px solid var(--line)}#ll img{width:36px;height:36px}#ll .p{text-align:right;font-variant-numeric:tabular-nums}#ll b{color:var(--gold)}#ll li{cursor:help}#ll li.on{background:#2a2f34}#ll li:focus-visible{outline-offset:-2px}
+#tip{position:fixed;width:min(400px,92vw);max-height:90vh;overflow:hidden;pointer-events:none;padding:12px 14px;background:#0d0f11;border:1px solid var(--gold);border-radius:6px;box-shadow:0 6px 24px #000c;font-size:14px;white-space:pre-line}#tip h3{margin:0 0 6px;font-size:16px;color:var(--gold)}#tip p{margin:0 0 8px}#tip ul{margin:0 0 8px;padding-left:18px;color:#9db8ff}#tip li{margin:2px 0}#tip h4{margin:8px 0 4px;font-size:14px}#tip :last-child{margin-bottom:0}
 </style></head><body><main>
 <header><h1>Valeur du stash PoE 2</h1><div class="bar">
 <button id="auto"></button><select id="lg" aria-label="Ligue"></select><button id="lin" aria-haspopup="dialog">Prix des Lineage</button><button id="quit">Quitter</button></div></header>
@@ -65,7 +66,7 @@ footer{margin-top:30px;font-size:13px}
 <label>Contact transmis à poe.ninja (facultatif) <input id="ct" maxlength="100"></label><p><span id="ver"></span> <button id="maj" class="x">Vérifier maintenant</button></p></footer>
 <datalist id="names"></datalist>
 <dialog id="ld" aria-labelledby="lt"><div id="lh"><h2 id="lt">Prix des Lineage</h2><button id="lx">Fermer</button></div>
-<input id="lq" type="search" placeholder="Chercher une gem" aria-label="Chercher une gem"><p id="lm" class="mut"></p><ul id="ll"></ul></dialog></main>
+<input id="lq" type="search" placeholder="Chercher une gem" aria-label="Chercher une gem"><p id="lm" class="mut"></p><ul id="ll"></ul><div id="tip" role="tooltip" hidden></div></dialog></main>
 <script>
 const $=i=>document.getElementById(i);let S,namesAt,raw="",busy,again,auto=true;const BUILD="__BUILD__";try{auto=localStorage.getItem("auto")!=="0"}catch{}
 const f=(v,d)=>v.toLocaleString('fr-FR',{maximumFractionDigits:d});
@@ -116,7 +117,17 @@ async function loadGems(){try{gems=await(await fetch('/lineage',{cache:'no-store
 function drawGems(){const q=$('lq').value.trim().toLowerCase(),l=gems.filter(g=>g.name.toLowerCase().includes(q));
  $('lm').textContent=!gems.length?(S&&S.loading?'Chargement des prix…':'Prix des Lineage pas disponibles pour le moment.'):!l.length?'Aucune Lineage avec ce nom.':`${l.length} gems, de la plus chère à la moins chère. Prix du `+new Date(S.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});
  $('ll').replaceChildren(...l.map(g=>{const li=el('li'),im=el('img'),p=el('span','p');im.alt='';im.loading='lazy';im.referrerPolicy='no-referrer';im.onerror=()=>im.style.visibility='hidden';if(g.icon)im.src='/gem/'+encodeURIComponent(g.id);else im.style.visibility='hidden';
-  p.append(el('b','',num(g.div)),' div');if(g.div<1&&S.ex)p.append(el('span','sub',num(g.div/S.ex)+' exalted'));li.append(im,el('span','',g.name),p);return li}))}
+  p.append(el('b','',num(g.div)),' div');if(g.div<1&&S.ex)p.append(el('span','sub',num(g.div/S.ex)+' exalted'));li.append(im,el('span','',g.name),p);li.tabIndex=0;li.onmouseenter=li.onfocus=()=>showTip(li,g);li.onmouseleave=li.onblur=hideTip;return li}));hideTip()}
+function hideTip(){$('tip').hidden=true;for(const l of $('ll').querySelectorAll('.on'))l.classList.remove('on')}
+function showTip(li,g){hideTip();li.classList.add('on');const t=$('tip'),d=g.info,list=a=>{const u=el('ul');u.append(...a.map(x=>el('li','',x)));return u};t.replaceChildren(el('h3','',g.name));
+ if(!d)t.append(el('p','mut','Pas de détail pour cette gem.'));else{t.append(el('p','',d.text));if(d.stats.length)t.append(list(d.stats));
+  for(const x of d.extra||[]){if(!x.text&&!x.stats.length)continue;t.append(el('h4','',x.name));if(x.text)t.append(el('p','',x.text));if(x.stats.length)t.append(list(x.stats))}
+  const m=[];if(d.cost)m.push('Cost multiplier : '+d.cost+'%');if(d.attr)m.push('Requires '+d.attr);if(m.length)t.append(el('p','mut',m.join(' · ')))}
+ t.hidden=false;const r=li.getBoundingClientRect(),D=$('ld').getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight;
+ let x=D.right+8,y=r.top;if(x+w>innerWidth-8)x=D.left-w-8;if(x<8){x=Math.max(8,Math.min(r.left+46,innerWidth-w-8));y=r.bottom+4;if(y+h>innerHeight-8)y=r.top-h-4}
+ t.style.left=x+'px';t.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px'}
+$('ll').onscroll=hideTip;$('ld').onclose=hideTip;
+
 $('lin').onclick=()=>{$('lq').value='';$('ld').showModal();$('ll').scrollTop=0;loadGems()};$('lx').onclick=()=>$('ld').close();$('lq').oninput=()=>{drawGems();$('ll').scrollTop=0};
 $('ld').onclick=e=>{if(e.target===$('ld')){const r=$('ld').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('ld').close()}};
 function hot(i,scroll){const s=slots[i],h=$('hot').style;[...$('sl').children].forEach((l,j)=>l.classList.toggle('on',j===i));if(!s||$('im').hidden){h.display='none';return}

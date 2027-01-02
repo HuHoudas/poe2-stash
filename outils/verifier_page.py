@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as d:
         time.sleep(float(os.environ.get("ATTENTE", "4")))
         with sync_playwright() as w:
             b = w.chromium.launch(args=['--no-proxy-server'])
-            g = b.new_page(viewport={'width': 1300, 'height': 960})
+            g = b.new_page(viewport={'width': 1620, 'height': 960})
             bad = []
             g.on('pageerror', lambda x: bad.append(str(x)))
             g.goto('http://127.0.0.1:47823/')
@@ -33,6 +33,10 @@ with tempfile.TemporaryDirectory() as d:
                 print('images :', g.evaluate("[...document.querySelectorAll('#ll img')].filter(i=>i.naturalWidth>1).length"))
             if len(sys.argv) > 2:
                 g.screenshot(path=sys.argv[2])
+                for n, f in (("Atziri's Communion", 1), ("Dialla's Desire", 2), ("Ailith's Chimes", 3)):
+                    g.locator('#ll li', has_text=n).hover()
+                    print('infobulle :', g.inner_text('#tip').replace('\n', ' / '))
+                    g.screenshot(path=sys.argv[2].replace('.png', f'{f}.png'))
                 g.fill('#lq', 'uhtred')
                 print('recherche :', g.locator('#ll li').all_inner_texts())
             g.click('#lx')
