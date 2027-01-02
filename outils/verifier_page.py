@@ -35,6 +35,7 @@ with tempfile.TemporaryDirectory() as d:
                 g.screenshot(path=sys.argv[2])
                 for n, f in (("Atziri's Communion", 1), ("Dialla's Desire", 2), ("Ailith's Chimes", 3)):
                     g.locator('#ll li', has_text=n).hover()
+                    g.wait_for_timeout(500)
                     print('infobulle :', g.inner_text('#tip').replace('\n', ' / '))
                     g.screenshot(path=sys.argv[2].replace('.png', f'{f}.png'))
                 g.fill('#lq', 'uhtred')
